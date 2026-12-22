@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>诗行天下 · 诗人足迹地图</title>
+<style>
+  :root{
+    --paper:#f4efe4; --paper2:#fbf8f0; --ink:#2c2925; --ink2:#6b6459;
+    --cinnabar:#9c3b2e; --gold:#b08d3f; --line:#ddd3c0; --shadow:0 6px 24px rgba(60,45,25,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;min-height:100%;background:var(--paper);color:var(--ink);
+    font-family:"Songti SC","STSong","Noto Serif SC","SimSun",serif;}
+  body{
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(176,141,63,.07) 0, transparent 42%),
+      radial-gradient(circle at 88% 72%, rgba(156,59,46,.05) 0, transparent 46%);
+  }
+  .wrap{max-width:1480px;margin:0 auto;padding:22px 26px 40px}
+
+  /* ---------- 页头 ---------- */
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;
+    border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:18px;flex-wrap:wrap}
+  .brand{display:flex;align-items:baseline;gap:14px}
+  .seal{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;
+    background:var(--cinnabar);color:#fff;font-size:15px;line-height:1.05;text-align:center;
+    border-radius:4px;letter-spacing:1px;box-shadow:2px 2px 0 rgba(156,59,46,.22)}
+  h1{font-size:30px;margin:0;letter-spacing:5px;font-weight:700}
+  .sub{color:var(--ink2);font-size:13px;letter-spacing:1px;margin-top:4px}
+  .src{font-size:12px;color:var(--ink2);text-align:right;line-height:1.7;max-width:400px}
+  .src a{color:var(--cinnabar);text-decoration:none;border-bottom:1px dotted var(--cinnabar)}
+
+  /* ---------- 搜索区 ---------- */
+  .searchbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .searchbox{position:relative;flex:0 1 340px}
+  .searchbox input{width:100%;padding:10px 14px 10px 38px;border:1px solid var(--line);
+    border-radius:3px;background:var(--paper2);font-size:15px;font-family:inherit;color:var(--ink);outline:none}
+  .searchbox input:focus{border-color:var(--cinnabar);box-shadow:0 0 0 3px rgba(156,59,46,.08)}
+  .searchbox::before{content:"⌕";position:absolute;left:13px;top:50%;transform:translateY(-52%);
+    font-size:20px;color:var(--ink2)}
+  .suggest{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--paper2);
+    border:1px solid var(--line);border-radius:3px;box-shadow:var(--shadow);z-index:50;display:none;overflow:hidden}
+  .suggest div{padding:8px 14px;cursor:pointer;font-size:14px}
+  .suggest div:hover{background:rgba(156,59,46,.08);color:var(--cinnabar)}
+  .chips{display:flex;gap:7px;flex-wrap:wrap;flex:1}
+  .chip{border:1px solid var(--line);background:transparent;color:var(--ink2);border-radius:20px;
+    padding:6px 13px;font-size:13px;cursor:pointer;font-family:inherit;transition:.18s}
+  .chip:hover{border-color:var(--cinnabar);color:var(--cinnabar)}
+  .chip.on{background:var(--cinnabar);border-color:var(--cinnabar);color:#fff}
+
+  /* ---------- 主体 ---------- */
+  .main{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(320px,.95fr);gap:18px}
+  .panel{background:var(--paper2);border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow)}
+
+  /* 地图 */
+  .mapwrap{position:relative;height:74vh;min-height:560px;overflow:hidden;border-radius:4px;background:#e9ede6}
+  #map{width:100%;height:100%}
+  #labels{position:absolute;inset:0;pointer-events:none;z-index:500}
+  .lbl{position:absolute;transform:translate(-50%,-115%);pointer-events:auto;cursor:default;
+    background:rgba(255,253,247,.96);border:1px solid var(--line);border-left:3px solid var(--cinnabar);
+    border-radius:3px;padding:5px 8px 6px;box-shadow:0 3px 12px rgba(50,40,25,.16);
+    min-width:88px;max-width:200px;transition:transform .15s;z-index:1}
+  .lbl:hover{transform:translate(-50%,-118%) scale(1.03);z-index:30}
+  .lbl .who{font-size:12px;color:var(--gold);letter-spacing:1px;white-space:nowrap}
+  .lbl .loc{font-size:14px;font-weight:700;color:var(--ink);margin:1px 0 3px;white-space:nowrap}
+  .lbl .pn{display:block;width:100%;text-align:left;border:0;background:transparent;cursor:pointer;
+    font-family:inherit;font-size:12px;line-height:1.5;color:var(--cinnabar);padding:3px 5px;
+    border-radius:2px;position:relative;z-index:2}
+  .lbl .pn:hover{background:rgba(156,59,46,.12);text-decoration:underline}
+  .lbl .pn::before{content:"《"}
+  .lbl .pn::after{content:"》"}
+  .lbl .more{font-size:11px;color:var(--ink2);margin-top:2px}
+  .lbl::after{content:"";position:absolute;left:50%;bottom:-9px;width:8px;height:8px;
+    background:var(--cinnabar);border:2px solid #fff;border-radius:50%;transform:translateX(-50%);
+    box-shadow:0 1px 4px rgba(0,0,0,.25)}
+  .map-tip{position:absolute;left:14px;bottom:14px;z-index:20;background:rgba(255,253,247,.94);
+    border:1px solid var(--line);border-radius:3px;padding:7px 11px;font-size:12px;color:var(--ink2)}
+  .map-count{position:absolute;right:14px;top:14px;z-index:20;background:rgba(156,59,46,.93);color:#fff;
+    border-radius:3px;padding:6px 11px;font-size:12px;letter-spacing:1px}
+
+  /* 右栏 */
+  .side{display:flex;flex-direction:column;height:74vh;min-height:560px}
+  .profile{padding:18px 20px 14px;border-bottom:1px solid var(--line);position:relative;flex:none}
+  .profile .big{font-size:27px;letter-spacing:4px;font-weight:700}
+  .profile .meta{font-size:12px;color:var(--ink2);margin-top:5px;letter-spacing:1px}
+  .profile .intro{font-size:13px;line-height:1.85;color:#4a453e;margin-top:10px;text-align:justify}
+  .profile .badge{position:absolute;right:18px;top:18px;border:1px solid var(--gold);color:var(--gold);
+    border-radius:2px;padding:3px 8px;font-size:12px;letter-spacing:1px}
+  .listhead{padding:10px 20px;font-size:12px;color:var(--ink2);letter-spacing:2px;border-bottom:1px solid var(--line);flex:none}
+  .list{overflow-y:auto;flex:1;padding:6px 0 14px}
+  .list::-webkit-scrollbar{width:7px}
+  .list::-webkit-scrollbar-thumb{background:#d6ccb8;border-radius:4px}
+  .stop{padding:12px 20px;border-bottom:1px dashed var(--line);cursor:pointer;transition:background .15s}
+  .stop:hover{background:rgba(176,141,63,.07)}
+  .stop.active{background:rgba(156,59,46,.06);border-left:3px solid var(--cinnabar);padding-left:17px}
+  .stop .row1{display:flex;align-items:baseline;gap:8px}
+  .stop .idx{font-size:11px;color:#fff;background:var(--cinnabar);border-radius:50%;
+    width:19px;height:19px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+  .stop .nm{font-size:16px;font-weight:700}
+  .stop .ct{font-size:11px;color:var(--ink2)}
+  .stop .yr{margin-left:auto;font-size:11px;color:var(--gold);white-space:nowrap}
+  .stop .note{font-size:12px;color:var(--ink2);line-height:1.65;margin:6px 0 4px 27px}
+  .stop .pl{margin:3px 0 0 27px;font-size:13px;color:var(--cinnabar);background:none;border:0;
+    padding:0;cursor:pointer;font-family:inherit;text-align:left;display:block}
+  .stop .pl:hover{text-decoration:underline}
+
+  /* ---------- 诗词弹层 ---------- */
+  .mask{position:fixed;inset:0;background:rgba(30,25,20,.55);z-index:10000;display:none;
+    align-items:center;justify-content:center;padding:20px}
+  .poem{position:relative;width:min(620px,100%);max-height:86vh;overflow-y:auto;
+    background:var(--paper2);border:1px solid var(--gold);border-radius:4px;padding:34px 42px 30px;
+    box-shadow:0 18px 60px rgba(0,0,0,.3)}
+  .poem::before{content:"";position:absolute;inset:8px;border:1px solid rgba(176,141,63,.35);
+    pointer-events:none;border-radius:2px}
+  .poem .close{position:absolute;right:16px;top:12px;border:0;background:none;font-size:24px;
+    color:var(--ink2);cursor:pointer;line-height:1;font-family:inherit}
+  .poem .close:hover{color:var(--cinnabar)}
+  .poem h2{font-size:25px;margin:0 0 6px;letter-spacing:2px;text-align:center}
+  .poem .by{text-align:center;font-size:12px;color:var(--ink2);letter-spacing:2px;margin-bottom:20px}
+  .poem .body{border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    padding:20px 0;text-align:center}
+  .poem .body p{margin:5px 0;font-size:17px;line-height:1.9;letter-spacing:1.5px}
+  .poem .ctx{font-size:13px;color:var(--ink2);line-height:1.8;margin-top:16px}
+  .poem .ctx b{color:var(--cinnabar);font-weight:400}
+
+  footer{margin-top:20px;padding-top:12px;border-top:1px solid var(--line);
+    font-size:11px;color:var(--ink2);line-height:1.8}
+
+  @media(max-width:980px){
+    .main{grid-template-columns:1fr}
+    .mapwrap,.side{height:auto;min-height:0}
+    #map{height:58vh}
+    .side{max-height:none}
+    .list{max-height:520px}
+  }
+</style>
+<!-- 合规：先配置代理（前端零密钥），再加载官方 SDK；SDK URL 不带 key 参数 -->
+<script type="text/javascript">
+  window._TMapSecurityConfig = {
+    serviceHost: 'http://127.0.0.1:__WB_HTTP_PORT__/_TMapService/_wbt/__WB_TMAP_SECRET__',
+  };
+</script>
+<script src="https://map.qq.com/api/gljs?v=1.exp"></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand">
+        <span class="seal">诗行<br>天下</span>
+        <div>
+          <h1>诗人足迹地图</h1>
+          <div class="sub">输入一位诗人，看他一生走过的地方，与留在那里的诗</div>
+        </div>
+      </div>
+    </div>
+    <div class="src">
+      诗词数据取自 <a href="https://github.com/palemoky/chinese-poetry-api" target="_blank">chinese-poetry-api</a> 同源数据集<br>
+      行踪依据史料整理 · 地图由腾讯位置服务提供
+    </div>
+  </header>
+
+  <div class="searchbar">
+    <div class="searchbox">
+      <input id="q" type="text" placeholder="输入诗人姓名检索（共 88 位），如 李白 / 苏轼 / 李清照" autocomplete="off">
+      <div class="suggest" id="suggest"></div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="main">
+    <div class="panel mapwrap">
+      <div id="map"></div>
+      <div id="labels"></div>
+      <div class="map-count" id="mapCount"></div>
+      <div class="map-tip">点击地图上的诗词名可读全文 · 拖动缩放可查看完整足迹</div>
+    </div>
+
+    <div class="panel side">
+      <div class="profile">
+        <div class="badge" id="pTitle"></div>
+        <div class="big" id="pName"></div>
+        <div class="meta" id="pMeta"></div>
+        <div class="intro" id="pIntro"></div>
+      </div>
+      <div class="listhead" id="listHead">行迹与诗词</div>
+      <div class="list" id="list"></div>
+    </div>
+  </div>
+
+  <footer>
+    说明：诗人行踪为据史料与作品编年的大致梳理，同一地点可能多次到访，此处选取代表性节点；坐标为 GCJ-02，仅用于示意，不作精确地理定位。
+  </footer>
+</div>
+
+<div class="mask" id="mask">
+  <div class="poem">
+    <button class="close" id="closeBtn" aria-label="关闭">×</button>
+    <h2 id="poemTitle"></h2>
+    <div class="by" id="poemBy"></div>
+    <div class="body" id="poemBody"></div>
+    <div class="ctx" id="poemCtx"></div>
+  </div>
+</div>
+
+<script>
+/* 诗人行踪与代表诗词数据
+ * 诗词正文依据 chinese-poetry-api 同源数据集（palemoky/chinese-poetry）整理
+ * 坐标为 GCJ-02（火星坐标），供腾讯地图 GL JS 使用
+ */
+const POETS = [
+{
+  id:"libai", name:"李白", dynasty:"唐", years:"701—762", title:"诗仙", color:"#c0392b",
+  intro:"字太白，号青莲居士。出生于西域碎叶，长于蜀地。一生漫游四方，足迹遍及大半个中国，诗风豪放飘逸，被贺知章誉为「谪仙人」。",
+  places:[
+    {n:"匡山",c:"四川·江油",lat:31.78,lng:104.75,y:"约 720 年",note:"少年隐居读书，与道士交往，写下早期诗作。",poems:[
+      {t:"访戴天山道士不遇",l:["犬吠水声中，桃花带雨浓。","树深时见鹿，溪午不闻钟。","野竹分青霭，飞泉挂碧峰。","无人知所去，愁倚两三松。"]}
+    ]},
+    {n:"峨眉山",c:"四川·乐山",lat:29.52,lng:103.33,y:"约 724 年",note:"出蜀前登临，月夜下山，从此辞别故乡。",poems:[
+      {t:"峨眉山月歌",l:["峨眉山月半轮秋，影入平羌江水流。","夜发清溪向三峡，思君不见下渝州。"]}
+    ]},
+    {n:"荆门",c:"湖北·荆门",lat:30.98,lng:112.20,y:"约 725 年",note:"「仗剑去国，辞亲远游」，首次出蜀至荆门。",poems:[
+      {t:"渡荆门送别",l:["渡远荆门外，来从楚国游。","山随平野尽，江入大荒流。","月下飞天镜，云生结海楼。","仍怜故乡水，万里送行舟。"]}
+    ]},
+    {n:"黄鹤楼",c:"湖北·武汉",lat:30.55,lng:114.30,y:"约 730 年",note:"在江夏送别孟浩然，烟花三月，孤帆远影。",poems:[
+      {t:"黄鹤楼送孟浩然之广陵",l:["故人西辞黄鹤楼，烟花三月下扬州。","孤帆远影碧空尽，唯见长江天际流。"]}
+    ]},
+    {n:"扬州",c:"江苏·扬州",lat:32.39,lng:119.42,y:"约 730 年",note:"旅居扬州，秋夜望月，写下千古思乡之作。",poems:[
+      {t:"静夜思",l:["床前明月光，疑是地上霜。","举头望明月，低头思故乡。"]}
+    ]},
+    {n:"金陵",c:"江苏·南京",lat:32.06,lng:118.80,y:"约 735 年",note:"六朝古都，吴姬压酒，金陵子弟相送。",poems:[
+      {t:"金陵酒肆留别",l:["风吹柳花满店香，吴姬压酒唤客尝。","金陵子弟来相送，欲行不行各尽觞。","请君试问东流水，别意与之谁短长。"]}
+    ]},
+    {n:"天姥山",c:"浙江·新昌",lat:29.52,lng:120.91,y:"约 744 年",note:"梦游名山，借奇境抒发蔑视权贵之志。",poems:[
+      {t:"梦游天姥吟留别（节选）",l:["海客谈瀛洲，烟涛微茫信难求。","越人语天姥，云霞明灭或可睹。","……","安能摧眉折腰事权贵，使我不得开心颜！"]}
+    ]},
+    {n:"泰山",c:"山东·泰安",lat:36.20,lng:117.10,y:"约 740 年",note:"东游齐鲁，登泰山，作组诗六首。",poems:[
+      {t:"游泰山六首·其一（节选）",l:["四月上泰山，石平御道开。","六龙过万壑，涧谷随萦回。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"742—744 年",note:"供奉翰林，赐金放还。此间写下众多名篇。",poems:[
+      {t:"将进酒（节选）",l:["君不见黄河之水天上来，奔流到海不复回。","君不见高堂明镜悲白发，朝如青丝暮成雪。","人生得意须尽欢，莫使金樽空对月。","天生我材必有用，千金散尽还复来。","……","五花马、千金裘，呼儿将出换美酒，与尔同销万古愁。"]},
+      {t:"行路难·其一",l:["金樽清酒斗十千，玉盘珍羞直万钱。","停杯投箸不能食，拔剑四顾心茫然。","欲渡黄河冰塞川，将登太行雪满山。","闲来垂钓碧溪上，忽复乘舟梦日边。","行路难！行路难！多歧路，今安在？","长风破浪会有时，直挂云帆济沧海。"]},
+      {t:"清平调·其一",l:["云想衣裳花想容，春风拂槛露华浓。","若非群玉山头见，会向瑶台月下逢。"]}
+    ]},
+    {n:"庐山",c:"江西·九江",lat:29.55,lng:115.98,y:"约 752 年",note:"隐居庐山，望香炉峰瀑布，诗兴大发。",poems:[
+      {t:"望庐山瀑布",l:["日照香炉生紫烟，遥看瀑布挂前川。","飞流直下三千尺，疑是银河落九天。"]}
+    ]},
+    {n:"白帝城",c:"重庆·奉节",lat:31.05,lng:109.53,y:"759 年",note:"流放夜郎途中遇赦，从白帝城顺流而下，喜出望外。",poems:[
+      {t:"早发白帝城",l:["朝辞白帝彩云间，千里江陵一日还。","两岸猿声啼不住，轻舟已过万重山。"]}
+    ]}
+  ]
+},
+{
+  id:"dufu", name:"杜甫", dynasty:"唐", years:"712—770", title:"诗圣", color:"#2c6e8f",
+  intro:"字子美，自号少陵野老。一生历经安史之乱，颠沛流离，诗作深刻反映社会现实，被称为「诗史」，与李白并称「李杜」。",
+  places:[
+    {n:"洛阳",c:"河南·洛阳",lat:34.62,lng:112.45,y:"712 年前后",note:"生于河南巩县，青年时漫游吴越、齐赵，常往来洛阳。",poems:[
+      {t:"江南逢李龟年",l:["岐王宅里寻常见，崔九堂前几度闻。","正是江南好风景，落花时节又逢君。"]}
+    ]},
+    {n:"泰山",c:"山东·泰安",lat:36.20,lng:117.10,y:"约 736 年",note:"青年漫游齐赵，登泰山，意气风发。",poems:[
+      {t:"望岳",l:["岱宗夫如何？齐鲁青未了。","造化钟神秀，阴阳割昏晓。","荡胸生曾云，决眦入归鸟。","会当凌绝顶，一览众山小。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"746—755 年",note:"困守长安十年，安史之乱中陷于城中，感时伤怀。",poems:[
+      {t:"春望",l:["国破山河在，城春草木深。","感时花溅泪，恨别鸟惊心。","烽火连三月，家书抵万金。","白头搔更短，浑欲不胜簪。"]},
+      {t:"自京赴奉先县咏怀五百字（节选）",l:["朱门酒肉臭，路有冻死骨。","荣枯咫尺异，惆怅难再述。"]}
+    ]},
+    {n:"石壕村",c:"河南·三门峡",lat:34.77,lng:111.20,y:"759 年",note:"赴华州途中投宿石壕村，亲见官吏夜捉人。",poems:[
+      {t:"石壕吏（节选）",l:["暮投石壕村，有吏夜捉人。","老翁逾墙走，老妇出门看。","吏呼一何怒！妇啼一何苦！"]}
+    ]},
+    {n:"成都草堂",c:"四川·成都",lat:30.57,lng:104.07,y:"760—765 年",note:"流寓成都，浣花溪畔筑草堂，生活稍得安定。",poems:[
+      {t:"春夜喜雨",l:["好雨知时节，当春乃发生。","随风潜入夜，润物细无声。","野径云俱黑，江船火独明。","晓看红湿处，花重锦官城。"]},
+      {t:"绝句",l:["两个黄鹂鸣翠柳，一行白鹭上青天。","窗含西岭千秋雪，门泊东吴万里船。"]},
+      {t:"茅屋为秋风所破歌（节选）",l:["八月秋高风怒号，卷我屋上三重茅。","……","安得广厦千万间，大庇天下寒士俱欢颜！风雨不动安如山。"]}
+    ]},
+    {n:"剑门关",c:"四川·广元",lat:32.15,lng:105.47,y:"约 762 年",note:"入蜀途中经剑门雄关，感叹山河险固。",poems:[
+      {t:"剑门（节选）",l:["惟天有设险，剑门天下壮。","连山抱西南，石角皆北向。"]}
+    ]},
+    {n:"夔州",c:"重庆·奉节",lat:31.05,lng:109.53,y:"766—768 年",note:"滞留夔州两年，登高望远，作《登高》等名篇。",poems:[
+      {t:"登高",l:["风急天高猿啸哀，渚清沙白鸟飞回。","无边落木萧萧下，不尽长江滚滚来。","万里悲秋常作客，百年多病独登台。","艰难苦恨繁霜鬓，潦倒新停浊酒杯。"]}
+    ]},
+    {n:"岳阳楼",c:"湖南·岳阳",lat:29.37,lng:113.13,y:"768 年",note:"出蜀东下，登岳阳楼，写下晚年沉郁之作。",poems:[
+      {t:"登岳阳楼",l:["昔闻洞庭水，今上岳阳楼。","吴楚东南坼，乾坤日夜浮。","亲朋无一字，老病有孤舟。","戎马关山北，凭轩涕泗流。"]}
+    ]}
+  ]
+},
+{
+  id:"sushi", name:"苏轼", dynasty:"宋", years:"1037—1101", title:"东坡居士", color:"#b8860b",
+  intro:"字子瞻，号东坡居士。一生屡遭贬谪，足迹自四川至杭州、密州、黄州、惠州、儋州。诗词文书画皆精，为宋词豪放派代表。",
+  places:[
+    {n:"眉山",c:"四川·眉山",lat:30.05,lng:103.85,y:"1037 年",note:"出生于书香之家，早年在此读书成长。",poems:[
+      {t:"和子由渑池怀旧（节选）",l:["人生到处知何似，应似飞鸿踏雪泥。","泥上偶然留指爪，鸿飞那复计东西。"]}
+    ]},
+    {n:"汴京",c:"河南·开封",lat:34.80,lng:114.31,y:"1057 年",note:"与父弟同赴京师应试，一举成名。",poems:[
+      {t:"和子由渑池怀旧（节选）",l:["人生到处知何似，应似飞鸿踏雪泥。"]}
+    ]},
+    {n:"杭州",c:"浙江·杭州",lat:30.27,lng:120.15,y:"1071—1074 年",note:"通判杭州，游西湖，留下众多咏湖佳作。",poems:[
+      {t:"饮湖上初晴后雨",l:["水光潋滟晴方好，山色空蒙雨亦奇。","欲把西湖比西子，淡妆浓抹总相宜。"]},
+      {t:"六月二十七日望湖楼醉书",l:["黑云翻墨未遮山，白雨跳珠乱入船。","卷地风来忽吹散，望湖楼下水如天。"]}
+    ]},
+    {n:"密州",c:"山东·诸城",lat:35.99,lng:119.41,y:"1074—1076 年",note:"知密州，登超然台，中秋望月怀弟。",poems:[
+      {t:"江城子·密州出猎",l:["老夫聊发少年狂，左牵黄，右擎苍，锦帽貂裘，千骑卷平冈。","为报倾城随太守，亲射虎，看孙郎。","酒酣胸胆尚开张。鬓微霜，又何妨！","持节云中，何日遣冯唐？","会挽雕弓如满月，西北望，射天狼。"]},
+      {t:"水调歌头（节选）",l:["明月几时有？把酒问青天。","……","人有悲欢离合，月有阴晴圆缺，此事古难全。","但愿人长久，千里共婵娟。"]}
+    ]},
+    {n:"黄州",c:"湖北·黄冈",lat:30.45,lng:114.87,y:"1080—1084 年",note:"乌台诗案后贬黄州，躬耕东坡，作赤壁二赋与名词。",poems:[
+      {t:"念奴娇·赤壁怀古（节选）",l:["大江东去，浪淘尽，千古风流人物。","故垒西边，人道是，三国周郎赤壁。","……","人生如梦，一尊还酹江月。"]},
+      {t:"定风波",l:["莫听穿林打叶声，何妨吟啸且徐行。","竹杖芒鞋轻胜马，谁怕？一蓑烟雨任平生。","料峭春风吹酒醒，微冷，山头斜照却相迎。","回首向来萧瑟处，归去，也无风雨也无晴。"]}
+    ]},
+    {n:"庐山",c:"江西·九江",lat:29.55,lng:115.98,y:"1084 年",note:"由黄州移汝州途中游庐山，题诗西林寺。",poems:[
+      {t:"题西林壁",l:["横看成岭侧成峰，远近高低各不同。","不识庐山真面目，只缘身在此山中。"]}
+    ]},
+    {n:"惠州",c:"广东·惠州",lat:23.11,lng:114.42,y:"1094—1096 年",note:"再贬惠州，岭南炎热，却写出旷达诗句。",poems:[
+      {t:"惠州一绝",l:["罗浮山下四时春，卢橘杨梅次第新。","日啖荔枝三百颗，不辞长作岭南人。"]}
+    ]},
+    {n:"儋州",c:"海南·儋州",lat:19.52,lng:109.58,y:"1097—1100 年",note:"远贬海外，在蛮荒之地办学育人，北归时渡海感怀。",poems:[
+      {t:"六月二十日夜渡海",l:["参横斗转欲三更，苦雨终风也解晴。","云散月明谁点缀？天容海色本澄清。"]}
+    ]},
+    {n:"常州",c:"江苏·常州",lat:31.81,lng:119.97,y:"1101 年",note:"北归途中病逝于常州，结束一生漂泊。",poems:[
+      {t:"自题金山画像",l:["心似已灰之木，身如不系之舟。","问汝平生功业，黄州惠州儋州。"]}
+    ]}
+  ]
+},
+{
+  id:"baijuyi", name:"白居易", dynasty:"唐", years:"772—846", title:"诗魔", color:"#4a7c59",
+  intro:"字乐天，号香山居士。主张「文章合为时而著，歌诗合为事而作」。历任杭州、苏州刺史，晚年闲居洛阳，诗风通俗平易。",
+  places:[
+    {n:"洛阳",c:"河南·洛阳",lat:34.62,lng:112.45,y:"772 年",note:"出生于郑州新郑，少年避难洛阳，晚年归洛阳香山寺。",poems:[
+      {t:"忆江南",l:["江南好，风景旧曾谙。","日出江花红胜火，春来江水绿如蓝。","能不忆江南？"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 788 年",note:"少年入京应试，以《赋得古原草送别》名动长安。",poems:[
+      {t:"赋得古原草送别",l:["离离原上草，一岁一枯荣。","野火烧不尽，春风吹又生。","远芳侵古道，晴翠接荒城。","又送王孙去，萋萋满别情。"]},
+      {t:"长恨歌（节选）",l:["汉皇重色思倾国，御宇多年求不得。","……","在天愿作比翼鸟，在地愿为连理枝。","天长地久有时尽，此恨绵绵无绝期。"]}
+    ]},
+    {n:"杭州",c:"浙江·杭州",lat:30.27,lng:120.15,y:"822—824 年",note:"任杭州刺史，疏浚西湖，筑白堤，写下西湖名篇。",poems:[
+      {t:"钱塘湖春行",l:["孤山寺北贾亭西，水面初平云脚低。","几处早莺争暖树，谁家新燕啄春泥。","乱花渐欲迷人眼，浅草才能没马蹄。","最爱湖东行不足，绿杨阴里白沙堤。"]}
+    ]},
+    {n:"苏州",c:"江苏·苏州",lat:31.30,lng:120.58,y:"825—827 年",note:"任苏州刺史，任期虽短，深受百姓爱戴。",poems:[
+      {t:"忆江南·江南忆",l:["江南忆，最忆是杭州。","山寺月中寻桂子，郡亭枕上看潮头。","何日更重游！"]}
+    ]},
+    {n:"江州",c:"江西·九江",lat:29.71,lng:116.00,y:"815—818 年",note:"因直言进谏被贬江州司马，浔阳江头夜遇琵琶女。",poems:[
+      {t:"琵琶行（节选）",l:["浔阳江头夜送客，枫叶荻花秋瑟瑟。","……","同是天涯沦落人，相逢何必曾相识！"]}
+    ]}
+  ]
+},
+{
+  id:"wangwei", name:"王维", dynasty:"唐", years:"701—761", title:"诗佛", color:"#5b7c8d",
+  intro:"字摩诘，号摩诘居士。诗中有画，画中有诗。晚年隐居辋川，参禅悟道，被后世称为「诗佛」。",
+  places:[
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 721 年",note:"少年入京应试，中进士，此后长期在朝为官。",poems:[
+      {t:"相思",l:["红豆生南国，春来发几枝。","愿君多采撷，此物最相思。"]}
+    ]},
+    {n:"终南山",c:"陕西·西安",lat:33.85,lng:108.96,y:"约 740 年",note:"隐居终南山，山中气象万千。",poems:[
+      {t:"终南山",l:["太乙近天都，连山接海隅。","白云回望合，青霭入看无。","分野中峰变，阴晴众壑殊。","欲投人处宿，隔水问樵夫。"]}
+    ]},
+    {n:"辋川",c:"陕西·蓝田",lat:34.15,lng:109.32,y:"约 744 年",note:"得宋之问辋川别业，与裴迪唱和，写《辋川集》二十首。",poems:[
+      {t:"山居秋暝",l:["空山新雨后，天气晚来秋。","明月松间照，清泉石上流。","竹喧归浣女，莲动下渔舟。","随意春芳歇，王孙自可留。"]},
+      {t:"鹿柴",l:["空山不见人，但闻人语响。","返景入深林，复照青苔上。"]}
+    ]},
+    {n:"凉州",c:"甘肃·武威",lat:37.93,lng:102.64,y:"约 737 年",note:"奉命出使河西，途经居延、萧关，见大漠风光。",poems:[
+      {t:"使至塞上",l:["单车欲问边，属国过居延。","征蓬出汉塞，归雁入胡天。","大漠孤烟直，长河落日圆。","萧关逢候骑，都护在燕然。"]}
+    ]},
+    {n:"渭城",c:"陕西·咸阳",lat:34.33,lng:108.71,y:"约 755 年",note:"送元二出使安西，渭城朝雨，阳关惜别。",poems:[
+      {t:"送元二使安西",l:["渭城朝雨浥轻尘，客舍青青柳色新。","劝君更尽一杯酒，西出阳关无故人。"]}
+    ]}
+  ]
+},
+{
+  id:"luyou", name:"陆游", dynasty:"宋", years:"1125—1210", title:"放翁", color:"#8b3a3a",
+  intro:"字务观，号放翁。一生笔耕不辍，存诗九千余首。主张抗金复国，晚年退居家乡，仍心系中原。",
+  places:[
+    {n:"绍兴",c:"浙江·绍兴",lat:30.00,lng:120.58,y:"1125 年起",note:"出生于江南，中年后多居故乡山阴，沈园留有爱情遗恨。",poems:[
+      {t:"游山西村",l:["莫笑农家腊酒浑，丰年留客足鸡豚。","山重水复疑无路，柳暗花明又一村。","箫鼓追随春社近，衣冠简朴古风存。","从今若许闲乘月，拄杖无时夜叩门。"]},
+      {t:"钗头凤",l:["红酥手，黄縢酒，满城春色宫墙柳。","东风恶，欢情薄。一怀愁绪，几年离索。错、错、错。","春如旧，人空瘦，泪痕红浥鲛绡透。","桃花落，闲池阁。山盟虽在，锦书难托。莫、莫、莫！"]},
+      {t:"示儿",l:["死去元知万事空，但悲不见九州同。","王师北定中原日，家祭无忘告乃翁。"]}
+    ]},
+    {n:"临安",c:"浙江·杭州",lat:30.27,lng:120.15,y:"约 1178 年",note:"在都城任职，罢官后闲居，风雨之夜仍思报国。",poems:[
+      {t:"十一月四日风雨大作",l:["僵卧孤村不自哀，尚思为国戍轮台。","夜阑卧听风吹雨，铁马冰河入梦来。"]},
+      {t:"卜算子·咏梅",l:["驿外断桥边，寂寞开无主。","已是黄昏独自愁，更著风和雨。","无意苦争春，一任群芳妒。","零落成泥碾作尘，只有香如故。"]}
+    ]},
+    {n:"汉中",c:"陕西·汉中",lat:33.07,lng:107.02,y:"1172 年",note:"投身王炎幕府，亲临前线，铁马秋风大散关。",poems:[
+      {t:"书愤",l:["早岁那知世事艰，中原北望气如山。","楼船夜雪瓜洲渡，铁马秋风大散关。","塞上长城空自许，镜中衰鬓已先斑。","出师一表真名世，千载谁堪伯仲间！"]}
+    ]},
+    {n:"剑门关",c:"四川·广元",lat:32.15,lng:105.47,y:"1173 年",note:"入蜀任职，细雨骑驴过剑门，自嘲诗人身份。",poems:[
+      {t:"剑门道中遇微雨",l:["衣上征尘杂酒痕，远游无处不消魂。","此身合是诗人未？细雨骑驴入剑门。"]}
+    ]},
+    {n:"镇江",c:"江苏·镇江",lat:32.19,lng:119.45,y:"约 1205 年",note:"晚年再出，知镇江府，登临多景楼，感慨中原。",poems:[
+      {t:"水调歌头·多景楼（节选）",l:["江左占形胜，最数古徐州。","连山如画，佳处缥缈著危楼。"]}
+    ]}
+  ]
+},
+{
+  id:"xinqiji", name:"辛弃疾", dynasty:"宋", years:"1140—1207", title:"稼轩", color:"#9c4a2f",
+  intro:"字幼安，号稼轩。生于沦陷区，青年时聚众抗金，南归后屡遭排挤。词风豪放沉雄，与苏轼并称「苏辛」。",
+  places:[
+    {n:"济南",c:"山东·济南",lat:36.65,lng:117.12,y:"1140 年",note:"生于历城，沦陷区长大，二十一岁聚众抗金。",poems:[
+      {t:"破阵子·为陈同甫赋壮词以寄之（节选）",l:["醉里挑灯看剑，梦回吹角连营。","八百里分麾下炙，五十弦翻塞外声。沙场秋点兵。"]}
+    ]},
+    {n:"建康",c:"江苏·南京",lat:32.06,lng:118.80,y:"约 1174 年",note:"任建康通判，登赏心亭，报国无门，拍遍栏杆。",poems:[
+      {t:"水龙吟·登建康赏心亭（节选）",l:["楚天千里清秋，水随天去秋无际。","落日楼头，断鸿声里，江南游子。","把吴钩看了，栏杆拍遍，无人会、登临意。"]}
+    ]},
+    {n:"京口",c:"江苏·镇江",lat:32.19,lng:119.45,y:"1205 年",note:"知镇江府，登北固亭，追慕孙权、刘裕，忧心国事。",poems:[
+      {t:"永遇乐·京口北固亭怀古（节选）",l:["千古江山，英雄无觅孙仲谋处。","舞榭歌台，风流总被雨打风吹去。","……","凭谁问：廉颇老矣，尚能饭否？"]}
+    ]},
+    {n:"带湖",c:"江西·上饶",lat:28.45,lng:117.94,y:"1181—1192 年",note:"罢官后闲居上饶带湖近十年，写田园词。",poems:[
+      {t:"清平乐·村居",l:["茅檐低小，溪上青青草。","醉里吴音相媚好，白发谁家翁媪？","大儿锄豆溪东，中儿正织鸡笼。","最喜小儿亡赖，溪头卧剥莲蓬。"]},
+      {t:"青玉案·元夕（节选）",l:["东风夜放花千树。更吹落、星如雨。","……","众里寻他千百度。蓦然回首，那人却在，灯火阑珊处。"]}
+    ]},
+    {n:"造口",c:"江西·赣州",lat:25.83,lng:114.93,y:"约 1176 年",note:"任江西提点刑狱，途经造口，感怀金兵南侵之痛。",poems:[
+      {t:"菩萨蛮·书江西造口壁",l:["郁孤台下清江水，中间多少行人泪。","西北望长安，可怜无数山。","青山遮不住，毕竟东流去。","江晚正愁余，山深闻鹧鸪。"]}
+    ]}
+  ]
+},
+{
+  id:"liqingzhao", name:"李清照", dynasty:"宋", years:"1084—约1155", title:"易安居士", color:"#8e5b7a",
+  intro:"号易安居士，婉约词派代表。早年生活优裕，南渡后家破人亡，词风由清丽转为凄婉，被称为「一代词宗」。",
+  places:[
+    {n:"济南",c:"山东·济南",lat:36.65,lng:117.12,y:"1084 年",note:"出生于齐州章丘书香之家，父李格非为苏轼门生。",poems:[
+      {t:"如梦令·常记溪亭日暮",l:["常记溪亭日暮，沉醉不知归路。","兴尽晚回舟，误入藕花深处。","争渡，争渡，惊起一滩鸥鹭。"]}
+    ]},
+    {n:"青州",c:"山东·青州",lat:36.69,lng:118.48,y:"1101—1127 年",note:"与赵明诚婚后居青州，共治金石，生活安定。",poems:[
+      {t:"一剪梅（节选）",l:["红藕香残玉簟秋。轻解罗裳，独上兰舟。","云中谁寄锦书来？雁字回时，月满西楼。","花自飘零水自流。一种相思，两处闲愁。"]},
+      {t:"醉花阴（节选）",l:["东篱把酒黄昏后，有暗香盈袖。","莫道不销魂，帘卷西风，人比黄花瘦。"]}
+    ]},
+    {n:"汴京",c:"河南·开封",lat:34.80,lng:114.31,y:"约 1100 年",note:"随父居京师，以词名动汴京。",poems:[
+      {t:"如梦令·昨夜雨疏风骤",l:["昨夜雨疏风骤，浓睡不消残酒。","试问卷帘人，却道海棠依旧。","知否，知否？应是绿肥红瘦。"]}
+    ]},
+    {n:"乌江",c:"安徽·马鞍山",lat:31.72,lng:118.36,y:"1127 年",note:"南渡途中经乌江，感项羽气节，作五言绝句。",poems:[
+      {t:"夏日绝句",l:["生当作人杰，死亦为鬼雄。","至今思项羽，不肯过江东。"]}
+    ]},
+    {n:"临安",c:"浙江·杭州",lat:30.27,lng:120.15,y:"1132 年后",note:"南渡后定居临安，丈夫病逝，文物散尽，晚境凄凉。",poems:[
+      {t:"声声慢（节选）",l:["寻寻觅觅，冷冷清清，凄凄惨惨戚戚。","乍暖还寒时候，最难将息。","……","梧桐更兼细雨，到黄昏、点点滴滴。","这次第，怎一个愁字了得！"]}
+    ]},
+    {n:"金华",c:"浙江·金华",lat:29.08,lng:119.65,y:"约 1135 年",note:"避乱金华，登八咏楼，作《武陵春》。",poems:[
+      {t:"武陵春·春晚",l:["风住尘香花已尽，日晚倦梳头。","物是人非事事休，欲语泪先流。","闻说双溪春尚好，也拟泛轻舟。","只恐双溪舴艋舟，载不动许多愁。"]}
+    ]}
+  ]
+},
+{
+  id:"liuyuxi", name:"刘禹锡", dynasty:"唐", years:"772—842", title:"诗豪", color:"#3f6b5f",
+  intro:"字梦得。参与永贞革新失败后，两度贬谪巴山楚水二十三年。诗风雄浑豪迈，白居易称其为「诗豪」。",
+  places:[
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 793 年",note:"少年入京，与柳宗元同榜进士，共参永贞革新。",poems:[
+      {t:"玄都观桃花",l:["紫陌红尘拂面来，无人不道看花回。","玄都观里桃千树，尽是刘郎去后栽。"]}
+    ]},
+    {n:"朗州",c:"湖南·常德",lat:29.05,lng:111.70,y:"805—814 年",note:"贬为朗州司马，十年间作《秋词》等，一扫悲秋传统。",poems:[
+      {t:"秋词",l:["自古逢秋悲寂寥，我言秋日胜春朝。","晴空一鹤排云上，便引诗情到碧霄。"]}
+    ]},
+    {n:"夔州",c:"重庆·奉节",lat:31.05,lng:109.53,y:"822—826 年",note:"任夔州刺史，学习巴渝民歌，创《竹枝词》新篇。",poems:[
+      {t:"竹枝词二首·其一",l:["杨柳青青江水平，闻郎江上唱歌声。","东边日出西边雨，道是无晴却有晴。"]}
+    ]},
+    {n:"扬州",c:"江苏·扬州",lat:32.39,lng:119.42,y:"828 年",note:"与白居易扬州相逢，席上赋诗，互致慰藉。",poems:[
+      {t:"酬乐天扬州初逢席上见赠",l:["巴山楚水凄凉地，二十三年弃置身。","怀旧空吟闻笛赋，到乡翻似烂柯人。","沉舟侧畔千帆过，病树前头万木春。","今日听君歌一曲，暂凭杯酒长精神。"]}
+    ]},
+    {n:"金陵",c:"江苏·南京",lat:32.06,lng:118.80,y:"约 826 年",note:"任南京主簿期间，感六朝兴亡，作怀古诗。",poems:[
+      {t:"乌衣巷",l:["朱雀桥边野草花，乌衣巷口夕阳斜。","旧时王谢堂前燕，飞入寻常百姓家。"]},
+      {t:"石头城",l:["山围故国周遭在，潮打空城寂寞回。","淮水东边旧时月，夜深还过女墙来。"]}
+    ]}
+  ]
+},
+{
+  id:"liuzongyuan", name:"柳宗元", dynasty:"唐", years:"773—819", title:"柳河东", color:"#4a6b8c",
+  intro:"字子厚，河东人。参与永贞革新失败后贬永州、柳州，为唐宋八大家之一，山水游记与寓言成就极高。",
+  places:[
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 793 年",note:"与刘禹锡同榜进士，参与永贞革新，失败后离京。",poems:[
+      {t:"离觞不醉至驿却寄相送诸公（节选）",l:["无限居人送独醒，可怜寂寞到长亭。","荆州不遇高阳侣，一夜春寒满下厅。"]}
+    ]},
+    {n:"永州",c:"湖南·永州",lat:26.42,lng:111.61,y:"805—815 年",note:"贬永州司马十年，寄情山水，写《永州八记》。",poems:[
+      {t:"江雪",l:["千山鸟飞绝，万径人踪灭。","孤舟蓑笠翁，独钓寒江雪。"]},
+      {t:"小石潭记（节选）",l:["从小丘西行百二十步，隔篁竹，闻水声，如鸣珮环，心乐之。","伐竹取道，下见小潭，水尤清冽。"]},
+      {t:"渔翁",l:["渔翁夜傍西岩宿，晓汲清湘燃楚竹。","烟销日出不见人，欸乃一声山水绿。"]}
+    ]},
+    {n:"柳州",c:"广西·柳州",lat:24.31,lng:109.42,y:"815—819 年",note:"再贬柳州刺史，兴利除弊，病逝于任所。",poems:[
+      {t:"登柳州城楼寄漳汀封连四州",l:["城上高楼接大荒，海天愁思正茫茫。","惊风乱飐芙蓉水，密雨斜侵薜荔墙。","岭树重遮千里目，江流曲似九回肠。","共来百越文身地，犹自音书滞一乡。"]}
+    ]}
+  ]
+},
+{
+  id:"wanganshi", name:"王安石", dynasty:"宋", years:"1021—1086", title:"半山", color:"#6b5b95",
+  intro:"字介甫，号半山。临川人。主持熙宁变法，晚年退居金陵钟山。诗文雄健峭拔，为唐宋八大家之一。",
+  places:[
+    {n:"临川",c:"江西·抚州",lat:27.98,lng:116.36,y:"1021 年",note:"生于抚州临川，少年好学，志向远大。",poems:[
+      {t:"梅花",l:["墙角数枝梅，凌寒独自开。","遥知不是雪，为有暗香来。"]}
+    ]},
+    {n:"扬州",c:"江苏·扬州",lat:32.39,lng:119.42,y:"约 1042 年",note:"青年时任扬州签判，初入仕途。",poems:[
+      {t:"元日",l:["爆竹声中一岁除，春风送暖入屠苏。","千门万户曈曈日，总把新桃换旧符。"]}
+    ]},
+    {n:"汴京",c:"河南·开封",lat:34.80,lng:114.31,y:"1069—1076 年",note:"任参知政事、宰相，推行新法，两度拜相。",poems:[
+      {t:"登飞来峰",l:["飞来山上千寻塔，闻说鸡鸣见日升。","不畏浮云遮望眼，自缘身在最高层。"]}
+    ]},
+    {n:"钟山",c:"江苏·南京",lat:32.06,lng:118.80,y:"1076 年后",note:"罢相后隐居金陵钟山，号半山老人。",poems:[
+      {t:"泊船瓜洲",l:["京口瓜洲一水间，钟山只隔数重山。","春风又绿江南岸，明月何时照我还。"]}
+    ]}
+  ]
+},
+{
+  id:"menghaoran", name:"孟浩然", dynasty:"唐", years:"689—740", title:"孟襄阳", color:"#7a8b4f",
+  intro:"名浩，字浩然，襄州襄阳人。一生大半隐居家乡，与王维并称「王孟」，为盛唐山水田园诗派代表。",
+  places:[
+    {n:"襄阳",c:"湖北·襄阳",lat:32.04,lng:112.12,y:"689 年起",note:"终生隐居襄阳，躬耕自适，诗多写田园隐逸。",poems:[
+      {t:"春晓",l:["春眠不觉晓，处处闻啼鸟。","夜来风雨声，花落知多少。"]},
+      {t:"过故人庄",l:["故人具鸡黍，邀我至田家。","绿树村边合，青山郭外斜。","开轩面场圃，把酒话桑麻。","待到重阳日，还来就菊花。"]}
+    ]},
+    {n:"鹿门山",c:"湖北·襄阳",lat:32.00,lng:112.20,y:"约 730 年",note:"隐居鹿门山，追慕东汉庞德公。",poems:[
+      {t:"夜归鹿门歌（节选）",l:["山寺鸣钟昼已昏，渔梁渡头争渡喧。","人随沙岸向江村，余亦乘舟归鹿门。","鹿门月照开烟树，忽到庞公栖隐处。"]}
+    ]},
+    {n:"洞庭湖",c:"湖南·岳阳",lat:29.37,lng:113.13,y:"约 733 年",note:"游洞庭，望岳阳城，作诗求张九龄引荐。",poems:[
+      {t:"望洞庭湖赠张丞相",l:["八月湖水平，涵虚混太清。","气蒸云梦泽，波撼岳阳城。","欲济无舟楫，端居耻圣明。","坐观垂钓者，徒有羡鱼情。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 727 年",note:"入京应举不第，虽无功名，却因此扬名。",poems:[
+      {t:"岁暮归南山",l:["北阙休上书，南山归敝庐。","不才明主弃，多病故人疏。"]}
+    ]},
+    {n:"建德江",c:"浙江·建德",lat:29.47,lng:119.28,y:"约 730 年",note:"漫游吴越，夜泊建德江上，写羁旅之愁。",poems:[
+      {t:"宿建德江",l:["移舟泊烟渚，日暮客愁新。","野旷天低树，江清月近人。"]}
+    ]}
+  ]
+}
+];
+
+/* 扩充诗人行踪数据（第二批起，约88位名家） */
+const POETS_EXTRA = [
+{
+  id:"chenziang", name:"陈子昂", dynasty:"唐", years:"661—702", title:"诗骨", color:"#8c5a3c",
+  intro:"字伯玉，梓州射洪人。主张汉魏风骨，反对齐梁绮靡诗风，是初唐诗文革新人物。",
+  places:[
+    {n:"射洪",c:"四川·遂宁",lat:30.89,lng:105.38,y:"约 680 年",note:"出身射洪世家，早年在此读书习武。",poems:[
+      {t:"感遇十二首·其一",l:["兰若生春夏，芊蔚何青青。","幽独空林色，朱蕤冒紫茎。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 684 年",note:"入京应试，中进士，上书言事。",poems:[
+      {t:"感遇十二首·其二",l:["朔风吹海树，萧条边已秋。","亭上谁家子，哀哀明月楼。"]}
+    ]},
+    {n:"幽州台",c:"北京",lat:39.91,lng:116.38,y:"约 696 年",note:"随军出征幽州，登台怀古，写下千古绝唱。",poems:[
+      {t:"登幽州台歌",l:["前不见古人，后不见来者。","念天地之悠悠，独怆然而涕下。"]}
+    ]}
+  ]
+},
+{
+  id:"zhangjiuling", name:"张九龄", dynasty:"唐", years:"678—740", title:"曲江", color:"#4a6b6b",
+  intro:"字子寿，韶州曲江人。开元名相，以直谏著称，诗风清淡，有《曲江集》。",
+  places:[
+    {n:"韶州",c:"广东·韶关",lat:24.81,lng:113.59,y:"678 年",note:"生于曲江，岭南山水滋养其诗风。",poems:[
+      {t:"望月怀远",l:["海上生明月，天涯共此时。","情人怨遥夜，竟夕起相思。","灭烛怜光满，披衣觉露滋。","不堪盈手赠，还寝梦佳期。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 730 年",note:"拜相执政，直言进谏，后为李林甫所忌。",poems:[
+      {t:"感遇十二首·其七",l:["江南有丹橘，经冬犹绿林。","岂伊地气暖？自有岁寒心。"]}
+    ]},
+    {n:"荆州",c:"湖北·荆州",lat:30.34,lng:112.24,y:"约 737 年",note:"被贬荆州长史，仍以诗文自娱。",poems:[
+      {t:"湖口望庐山瀑布泉",l:["万丈洪泉落，迢迢半紫氛。","奔飞流杂树，洒落出重云。"]}
+    ]}
+  ]
+},
+{
+  id:"wangbo", name:"王勃", dynasty:"唐", years:"650—676", title:"初唐四杰", color:"#b5713f",
+  intro:"字子安，绛州龙门人。六岁能文，与杨炯、卢照邻、骆宾王并称「初唐四杰」。",
+  places:[
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 666 年",note:"少年入京，因上书右相刘祥道而被赏识。",poems:[
+      {t:"送杜少府之任蜀州",l:["城阙辅三秦，风烟望五津。","与君离别意，同是宦游人。","海内存知己，天涯若比邻。","无为在歧路，儿女共沾巾。"]}
+    ]},
+    {n:"洪州",c:"江西·南昌",lat:28.68,lng:115.86,y:"约 675 年",note:"途经洪州，即席作《滕王阁序》，名动天下。",poems:[
+      {t:"滕王阁诗",l:["滕王高阁临江渚，佩玉鸣鸾罢歌舞。","画栋朝飞南浦云，珠帘暮卷西山雨。","闲云潭影日悠悠，物换星移几度秋。","阁中帝子今何在？槛外长江空自流。"]}
+    ]},
+    {n:"交趾",c:"越南·河内",lat:21.03,lng:105.85,y:"676 年",note:"南下省父，归途渡海溺水，惊悸而亡，年仅二十七。",poems:[
+      {t:"别薛华（节选）",l:["送送多穷路，遑遑独问津。","悲凉千里道，凄断百年身。"]}
+    ]}
+  ]
+},
+{
+  id:"yangjiong", name:"杨炯", dynasty:"唐", years:"650—693", title:"初唐四杰", color:"#8b6b4a",
+  intro:"华州华阴人。十二岁举神童，诗文雄健，在四杰中最擅边塞诗。",
+  places:[
+    {n:"华阴",c:"陕西·华阴",lat:34.57,lng:110.09,y:"650 年",note:"生于华阴，少年以神童闻名。",poems:[
+      {t:"从军行",l:["烽火照西京，心中自不平。","牙璋辞凤阙，铁骑绕龙城。","雪暗凋旗画，风多杂鼓声。","宁为百夫长，胜作一书生。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 670 年",note:"入京为官，仕途不得志。",poems:[
+      {t:"战城南",l:["塞北途辽远，城南战苦辛。","幡旗如鸟翼，甲胄似鱼鳞。"]}
+    ]},
+    {n:"盈川",c:"浙江·衢州",lat:28.94,lng:118.87,y:"约 690 年",note:"出任盈川令，卒于任所，世称杨盈川。",poems:[
+      {t:"咏柳",l:["碧玉妆成一树高，万条垂下绿丝绦。","不知细叶谁裁出，二月春风似剪刀。"]}
+    ]}
+  ]
+},
+{
+  id:"luzhaolin", name:"卢照邻", dynasty:"唐", years:"约634—686", title:"初唐四杰", color:"#7a5c8c",
+  intro:"字升之，号幽忧子，幽州范阳人。诗以歌行见长，晚年病痛缠身，投颍水自尽。",
+  places:[
+    {n:"范阳",c:"河北·涿州",lat:39.49,lng:115.97,y:"约 634 年",note:"生于范阳，早年游学长安。",poems:[
+      {t:"长安古意（节选）",l:["长安大道连狭斜，青牛白马七香车。","玉辇纵横过主第，金鞭络绎向侯家。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 660 年",note:"在长安写下长篇歌行《长安古意》。",poems:[
+      {t:"长安古意（节选）",l:["得成比目何辞死，愿作鸳鸯不羡仙。","比目鸳鸯真可羡，双去双来君不见。"]}
+    ]},
+    {n:"颍水",c:"河南·禹州",lat:34.15,lng:113.48,y:"约 686 年",note:"久病不愈，不堪病痛，自投颍水而死。",poems:[
+      {t:"释疾文·悲夫（节选）",l:["天地兮何辜，独予兮罹此苦。"]}
+    ]}
+  ]
+},
+{
+  id:"luobinwang", name:"骆宾王", dynasty:"唐", years:"约619—684", title:"初唐四杰", color:"#6b7b8c",
+  intro:"义乌人。七岁作《咏鹅》，被称为神童。晚年参加徐敬业起兵，作《讨武曌檄》。",
+  places:[
+    {n:"义乌",c:"浙江·义乌",lat:29.31,lng:120.07,y:"约 619 年",note:"生于义乌，七岁咏鹅，传为佳话。",poems:[
+      {t:"咏鹅",l:["鹅，鹅，鹅，曲项向天歌。","白毛浮绿水，红掌拨清波。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 670 年",note:"在京为官，因上疏言事获罪入狱。",poems:[
+      {t:"在狱咏蝉",l:["西陆蝉声唱，南冠客思深。","不堪玄鬓影，来对白头吟。","露重飞难进，风多响易沉。","无人信高洁，谁为表予心。"]}
+    ]},
+    {n:"扬州",c:"江苏·扬州",lat:32.39,lng:119.42,y:"684 年",note:"参加徐敬业起兵，于扬州作《讨武曌檄》。",poems:[
+      {t:"在军登城楼",l:["城上风威冷，江中水气寒。","戎衣何日定，歌舞入长安。"]}
+    ]}
+  ]
+},
+{
+  id:"hezhiyuan", name:"贺知章", dynasty:"唐", years:"659—744", title:"诗狂", color:"#a06b4a",
+  intro:"字季真，号四明狂客，越州永兴人。性情旷达，与张若虚、包融等并称「吴中四士」。",
+  places:[
+    {n:"越州",c:"浙江·绍兴",lat:30.00,lng:120.58,y:"659 年",note:"生于越州永兴，晚年告老还乡。",poems:[
+      {t:"回乡偶书",l:["少小离家老大回，乡音无改鬓毛衰。","儿童相见不相识，笑问客从何处来。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 695 年",note:"中进士入京，官至秘书监，与李白相交。",poems:[
+      {t:"咏柳",l:["碧玉妆成一树高，万条垂下绿丝绦。","不知细叶谁裁出，二月春风似剪刀。"]},
+      {t:"采莲曲",l:["稽山罢雾郁嵯峨，镜水无风也自波。","莫言春度芳菲尽，别有中流采芰荷。"]}
+    ]}
+  ]
+},
+{
+  id:"zhangruoxu", name:"张若虚", dynasty:"唐", years:"约660—720", title:"吴中四士", color:"#5a7a9c",
+  intro:"扬州人，与贺知章、包融、张旭并称「吴中四士」。仅存诗两首，《春江花月夜》被誉为「孤篇压全唐」。",
+  places:[
+    {n:"扬州",c:"江苏·扬州",lat:32.39,lng:119.42,y:"约 700 年",note:"生于扬州，在长江边望月，写下千古名篇。",poems:[
+      {t:"春江花月夜（节选）",l:["春江潮水连海平，海上明月共潮生。","滟滟随波千万里，何处春江无月明！","……","人生代代无穷已，江月年年望相似。"]}
+    ]}
+  ]
+},
+{
+  id:"cuihao", name:"崔颢", dynasty:"唐", years:"?—754", title:"才子", color:"#8c6b3c",
+  intro:"汴州人。诗风雄浑奔放，其《黄鹤楼》被严羽评为唐人七律第一。",
+  places:[
+    {n:"开封",c:"河南·开封",lat:34.80,lng:114.31,y:"约 704 年",note:"生于汴州，少年即以才名扬。",poems:[
+      {t:"长干行·君家何处住",l:["君家何处住？妾住在横塘。","停船暂借问，或恐是同乡。"]}
+    ]},
+    {n:"黄鹤楼",c:"湖北·武汉",lat:30.55,lng:114.30,y:"约 730 年",note:"游武昌登黄鹤楼，题诗壁上，李白见之叹服。",poems:[
+      {t:"黄鹤楼",l:["昔人已乘黄鹤去，此地空余黄鹤楼。","黄鹤一去不复返，白云千载空悠悠。","晴川历历汉阳树，芳草萋萋鹦鹉洲。","日暮乡关何处是？烟波江上使人愁。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 740 年",note:"入京为官，仕至司勋员外郎。",poems:[
+      {t:"行经华阴",l:["岧峣太华俯咸京，天外三峰削不成。","武帝祠前云欲散，仙人掌上雨初晴。"]}
+    ]}
+  ]
+},
+{
+  id:"wangchangling", name:"王昌龄", dynasty:"唐", years:"698—757", title:"诗家夫子", color:"#5c7a8c",
+  intro:"字少伯，京兆长安人。擅长七言绝句，被誉为「诗家夫子」「七绝圣手」。",
+  places:[
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 727 年",note:"生于长安，中进士入仕。",poems:[
+      {t:"出塞",l:["秦时明月汉时关，万里长征人未还。","但使龙城飞将在，不教胡马度阴山。"]},
+      {t:"从军行·其四",l:["青海长云暗雪山，孤城遥望玉门关。","黄沙百战穿金甲，不破楼兰终不还。"]}
+    ]},
+    {n:"洛阳",c:"河南·洛阳",lat:34.62,lng:112.45,y:"约 740 年",note:"在洛阳与友人交游，写下送别名篇。",poems:[
+      {t:"芙蓉楼送辛渐",l:["寒雨连江夜入吴，平明送客楚山孤。","洛阳亲友如相问，一片冰心在玉壶。"]}
+    ]},
+    {n:"龙标",c:"湖南·怀化",lat:27.55,lng:109.60,y:"约 748 年",note:"被贬为龙标尉，李白闻之寄诗相慰。",poems:[
+      {t:"闻王昌龄左迁龙标遥有此寄（李白）",l:["杨花落尽子规啼，闻道龙标过五溪。","我寄愁心与明月，随君直到夜郎西。"]}
+    ]}
+  ]
+},
+{
+  id:"wangzhihuan", name:"王之涣", dynasty:"唐", years:"688—742", title:"边塞诗人", color:"#8c7355",
+  intro:"字季凌，并州晋阳人。性豪放，善边塞诗，与高适、王昌龄相唱和。",
+  places:[
+    {n:"太原",c:"山西·太原",lat:37.87,lng:112.55,y:"688 年",note:"生于晋阳，少年任侠。",poems:[
+      {t:"凉州词",l:["黄河远上白云间，一片孤城万仞山。","羌笛何须怨杨柳，春风不度玉门关。"]}
+    ]},
+    {n:"鹳雀楼",c:"山西·永济",lat:34.86,lng:110.43,y:"约 730 年",note:"登楼远眺，写下千古名作。",poems:[
+      {t:"登鹳雀楼",l:["白日依山尽，黄河入海流。","欲穷千里目，更上一层楼。"]}
+    ]}
+  ]
+},
+{
+  id:"gaoshi", name:"高适", dynasty:"唐", years:"704—765", title:"边塞诗人", color:"#9c6238",
+  intro:"字达夫，渤海蓨人。早年落拓，后入河西幕府，官至封侯，诗风雄健。",
+  places:[
+    {n:"商丘",c:"河南·商丘",lat:34.41,lng:115.65,y:"约 730 年",note:"早年隐居宋州，与李白、杜甫交游。",poems:[
+      {t:"别董大",l:["千里黄云白日曛，北风吹雁雪纷纷。","莫愁前路无知己，天下谁人不识君。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 750 年",note:"入京求仕，与岑参等唱和。",poems:[
+      {t:"燕歌行（节选）",l:["汉家烟尘在东北，汉将辞家破残贼。","男儿本自重横行，天子非常赐颜色。","……","相看白刃血纷纷，死节从来岂顾勋。"]}
+    ]},
+    {n:"河西",c:"甘肃·武威",lat:37.93,lng:102.64,y:"约 755 年",note:"入哥舒翰幕府，亲历边塞。",poems:[
+      {t:"使青夷军入居庸三首·其一",l:["匹马行将久，征途去转难。","不知边地别，只讶客衣单。"]}
+    ]}
+  ]
+},
+{
+  id:"censhen", name:"岑参", dynasty:"唐", years:"715—770", title:"边塞诗人", color:"#6b8c9c",
+  intro:"荆州江陵人。两度出塞，久居西域，诗风奇峭瑰丽，与高适并称「高岑」。",
+  places:[
+    {n:"荆州",c:"湖北·荆州",lat:30.34,lng:112.24,y:"715 年",note:"生于江陵，早年隐居嵩山。",poems:[
+      {t:"逢入京使",l:["故园东望路漫漫，双袖龙钟泪不干。","马上相逢无纸笔，凭君传语报平安。"]}
+    ]},
+    {n:"轮台",c:"新疆·巴音郭楞",lat:41.78,lng:84.25,y:"约 750 年",note:"出任安西节度使幕府，驻轮台。",poems:[
+      {t:"白雪歌送武判官归京（节选）",l:["北风卷地白草折，胡天八月即飞雪。","忽如一夜春风来，千树万树梨花开。","……","轮台东门送君去，去时雪满天山路。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 760 年",note:"安史之乱后返回长安，后任嘉州刺史。",poems:[
+      {t:"行军九日思长安故园",l:["强欲登高去，无人送酒来。","遥怜故园菊，应傍战场开。"]}
+    ]}
+  ]
+},
+{
+  id:"liuchangqing", name:"刘长卿", dynasty:"唐", years:"约726—约786", title:"五言长城", color:"#6b7c8c",
+  intro:"字文房，宣城人。以五言诗著称，自诩「五言长城」。",
+  places:[
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 750 年",note:"入京应试，后任监察御史。",poems:[
+      {t:"送灵澈上人",l:["苍苍竹林寺，杳杳钟声晚。","荷笠带斜阳，青山独归远。"]}
+    ]},
+    {n:"长沙",c:"湖南·长沙",lat:28.23,lng:112.94,y:"约 780 年",note:"被贬为睦州司马，途经长沙。",poems:[
+      {t:"长沙过贾谊宅",l:["三年谪宦此栖迟，万古惟留楚客悲。","秋草独寻人去后，寒林空见日斜时。"]}
+    ]},
+    {n:"宣城",c:"安徽·宣城",lat:30.94,lng:118.76,y:"约 760 年",note:"祖籍宣城，晚年在此一带任职。",poems:[
+      {t:"送别",l:["山中相送罢，日暮掩柴扉。","春草明年绿，王孙归不归。"]}
+    ]}
+  ]
+},
+{
+  id:"weiyingwu", name:"韦应物", dynasty:"唐", years:"737—792", title:"山水诗人", color:"#5c8c72",
+  intro:"京兆长安人。早年为宫廷侍卫，后折节读书，诗风淡远，与王维、孟浩然并称。",
+  places:[
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"737 年",note:"生于长安，少年任侠，后折节读书。",poems:[
+      {t:"闻雁",l:["故园渺何处，归思方悠哉。","淮南秋雨夜，高斋闻雁来。"]}
+    ]},
+    {n:"滁州",c:"安徽·滁州",lat:32.30,lng:118.32,y:"约 781 年",note:"任滁州刺史，写下山水名篇。",poems:[
+      {t:"滁州西涧",l:["独怜幽草涧边生，上有黄鹂深树鸣。","春潮带雨晚来急，野渡无人舟自横。"]}
+    ]},
+    {n:"苏州",c:"江苏·苏州",lat:31.30,lng:120.58,y:"约 789 年",note:"任苏州刺史，世称「韦苏州」。",poems:[
+      {t:"秋夜寄邱员外",l:["怀君属秋夜，散步咏凉天。","空山松子落，幽人应未眠。"]}
+    ]}
+  ]
+},
+{
+  id:"hanyu", name:"韩愈", dynasty:"唐", years:"768—824", title:"文起八代之衰", color:"#7a5c4a",
+  intro:"字退之，河阳人。唐宋八大家之首，倡导古文运动，诗风奇崛。",
+  places:[
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 792 年",note:"累举进士，终于登第，入朝为官。",poems:[
+      {t:"早春呈水部张十八员外",l:["天街小雨润如酥，草色遥看近却无。","最是一年春好处，绝胜烟柳满皇都。"]}
+    ]},
+    {n:"潮州",c:"广东·潮州",lat:23.66,lng:116.62,y:"819 年",note:"因谏迎佛骨被贬潮州，写下名篇。",poems:[
+      {t:"左迁至蓝关示侄孙湘",l:["一封朝奏九重天，夕贬潮州路八千。","欲为圣明除弊事，肯将衰朽惜残年！","云横秦岭家何在？雪拥蓝关马不前。"]}
+    ]},
+    {n:"蓝关",c:"陕西·蓝田",lat:34.15,lng:109.32,y:"819 年",note:"贬潮州途中经蓝关，雪阻不前。",poems:[
+      {t:"左迁至蓝关示侄孙湘（节选）",l:["云横秦岭家何在？雪拥蓝关马不前。","知汝远来应有意，好收吾骨瘴江边。"]}
+    ]}
+  ]
+},
+{
+  id:"mengjiao", name:"孟郊", dynasty:"唐", years:"751—814", title:"诗囚", color:"#6b6b8c",
+  intro:"字东野，湖州武康人。诗风孤峭冷峻，与贾岛并称「郊寒岛瘦」。",
+  places:[
+    {n:"武康",c:"浙江·湖州",lat:30.59,lng:119.91,y:"751 年",note:"生于武康，早年隐居嵩山。",poems:[
+      {t:"游子吟",l:["慈母手中线，游子身上衣。","临行密密缝，意恐迟迟归。","谁言寸草心，报得三春晖。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 796 年",note:"四十六岁中进士，写下登科名篇。",poems:[
+      {t:"登科后",l:["昔日龌龊不足夸，今朝放荡思无涯。","春风得意马蹄疾，一日看尽长安花。"]}
+    ]}
+  ]
+},
+{
+  id:"jiadao", name:"贾岛", dynasty:"唐", years:"779—843", title:"诗奴", color:"#7c7c6b",
+  intro:"字浪仙，范阳人。早年出家为僧，后还俗。作诗苦吟，与孟郊并称。",
+  places:[
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 800 年",note:"入京应举，屡试不第，以诗名世。",poems:[
+      {t:"题李凝幽居",l:["闲居少邻并，草径入荒园。","鸟宿池边树，僧敲月下门。","过桥分野色，移石动云根。","暂去还来此，幽期不负言。"]}
+    ]},
+    {n:"长江",c:"四川·遂宁",lat:30.52,lng:105.59,y:"约 835 年",note:"任长江主簿，世称「贾长江」。",poems:[
+      {t:"忆江上吴处士",l:["闽国扬帆去，蟾蜍亏复圆。","秋风生渭水，落叶满长安。"]}
+    ]}
+  ]
+},
+{
+  id:"lihe", name:"李贺", dynasty:"唐", years:"790—816", title:"诗鬼", color:"#8c4a5c",
+  intro:"字长吉，福昌人。诗风奇诡瑰丽，善用神话传说，被称为「诗鬼」。",
+  places:[
+    {n:"福昌",c:"河南·洛阳",lat:34.53,lng:112.18,y:"790 年",note:"生于福昌昌谷，常在昌谷读书吟诗。",poems:[
+      {t:"雁门太守行",l:["黑云压城城欲摧，甲光向日金鳞开。","角声满天秋色里，塞上燕脂凝夜紫。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 810 年",note:"入京应试，因避父讳受阻，仕途失意。",poems:[
+      {t:"李凭箜篌引（节选）",l:["吴丝蜀桐张高秋，空山凝云颓不流。","江娥啼竹素女愁，李凭中国弹箜篌。"]}
+    ]}
+  ]
+},
+{
+  id:"yuanzhen", name:"元稹", dynasty:"唐", years:"779—831", title:"诗魔", color:"#6b7a8c",
+  intro:"字微之，洛阳人。与白居易唱和，并称「元白」，共同倡导新乐府运动。",
+  places:[
+    {n:"洛阳",c:"河南·洛阳",lat:34.62,lng:112.45,y:"779 年",note:"生于洛阳，少年应试。",poems:[
+      {t:"离思五首·其四",l:["曾经沧海难为水，除却巫山不是云。","取次花丛懒回顾，半缘修道半缘君。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 800 年",note:"入京为官，与白居易相交唱和。",poems:[
+      {t:"菊花",l:["秋丛绕舍似陶家，遍绕篱边日渐斜。","不是花中偏爱菊，此花开尽更无花。"]}
+    ]},
+    {n:"江陵",c:"湖北·荆州",lat:30.34,lng:112.24,y:"约 810 年",note:"被贬江陵，沿途写下不少名篇。",poems:[
+      {t:"闻乐天授江州司马",l:["残灯无焰影幢幢，此夕闻君谪九江。","垂死病中惊坐起，暗风吹雨入寒窗。"]}
+    ]}
+  ]
+},
+{
+  id:"wenming", name:"温庭筠", dynasty:"唐", years:"约812—866", title:"花间鼻祖", color:"#8c5c6b",
+  intro:"字飞卿，太原人。诗词兼工，词为花间派鼻祖，诗与李商隐并称「温李」。",
+  places:[
+    {n:"太原",c:"山西·太原",lat:37.87,lng:112.55,y:"约 812 年",note:"生于太原，少有才名。",poems:[
+      {t:"商山早行",l:["晨起动征铎，客行悲故乡。","鸡声茅店月，人迹板桥霜。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 840 年",note:"屡试不第，在长安以才名傲视权贵。",poems:[
+      {t:"菩萨蛮·小山重叠金明灭",l:["小山重叠金明灭，鬓云欲度香腮雪。","懒起画蛾眉，弄妆梳洗迟。"]}
+    ]}
+  ]
+},
+{
+  id:"lishangyin", name:"李商隐", dynasty:"唐", years:"813—858", title:"朦胧诗宗", color:"#7a4a6b",
+  intro:"字义山，号玉溪生，怀州河内人。诗风含蓄隐晦，擅长无题诗，与杜牧并称「小李杜」。",
+  places:[
+    {n:"郑州",c:"河南·郑州",lat:34.75,lng:113.63,y:"813 年",note:"生于郑州，早年游学。",poems:[
+      {t:"无题·相见时难别亦难",l:["相见时难别亦难，东风无力百花残。","春蚕到死丝方尽，蜡炬成灰泪始干。","晓镜但愁云鬓改，夜吟应觉月光寒。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 837 年",note:"入京应试中进士，卷入牛李党争。",poems:[
+      {t:"登乐游原",l:["向晚意不适，驱车登古原。","夕阳无限好，只是近黄昏。"]},
+      {t:"贾生",l:["宣室求贤访逐臣，贾生才调更无伦。","可怜夜半虚前席，不问苍生问鬼神。"]}
+    ]},
+    {n:"巴山",c:"重庆·重庆",lat:29.56,lng:106.55,y:"约 851 年",note:"入蜀任幕府，羁旅巴山，写下夜雨寄北。",poems:[
+      {t:"夜雨寄北",l:["君问归期未有期，巴山夜雨涨秋池。","何当共剪西窗烛，却话巴山夜雨时。"]}
+    ]}
+  ]
+},
+{
+  id:"dumu", name:"杜牧", dynasty:"唐", years:"803—852", title:"小李杜", color:"#5c7a6b",
+  intro:"字牧之，号樊川居士，京兆万年人。诗风清丽俊爽，与李商隐并称「小李杜」。",
+  places:[
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"803 年",note:"生于长安，祖父杜佑为宰相。",poems:[
+      {t:"过华清宫",l:["长安回望绣成堆，山顶千门次第开。","一骑红尘妃子笑，无人知是荔枝来。"]}
+    ]},
+    {n:"扬州",c:"江苏·扬州",lat:32.39,lng:119.42,y:"约 830 年",note:"任扬州录事参军，留下诸多风流诗篇。",poems:[
+      {t:"江南春",l:["千里莺啼绿映红，水村山郭酒旗风。","南朝四百八十寺，多少楼台烟雨中。"]},
+      {t:"赠别",l:["多情却似总无情，唯觉樽前笑不成。","蜡烛有心还惜别，替人垂泪到天明。"]}
+    ]},
+    {n:"秦淮",c:"江苏·南京",lat:32.06,lng:118.80,y:"约 835 年",note:"游金陵秦淮河，感时伤怀。",poems:[
+      {t:"泊秦淮",l:["烟笼寒水月笼沙，夜泊秦淮近酒家。","商女不知亡国恨，隔江犹唱后庭花。"]}
+    ]},
+    {n:"赤壁",c:"湖北·黄冈",lat:30.45,lng:114.87,y:"约 845 年",note:"任黄州刺史，游赤壁古战场。",poems:[
+      {t:"赤壁",l:["折戟沉沙铁未销，自将磨洗认前朝。","东风不与周郎便，铜雀春深锁二乔。"]}
+    ]}
+  ]
+},
+{
+  id:"fanzhongyan", name:"范仲淹", dynasty:"宋", years:"989—1052", title:"文正公", color:"#5c7a8c",
+  intro:"字希文，苏州吴县人。政治家、文学家，推行庆历新政，名句「先天下之忧而忧」。",
+  places:[
+    {n:"苏州",c:"江苏·苏州",lat:31.30,lng:120.58,y:"989 年",note:"生于吴县，少年苦读。",poems:[
+      {t:"江上渔者",l:["江上往来人，但爱鲈鱼美。","君看一叶舟，出没风波里。"]}
+    ]},
+    {n:"岳阳楼",c:"湖南·岳阳",lat:29.37,lng:113.13,y:"1046 年",note:"应滕子京之请，写下《岳阳楼记》。",poems:[
+      {t:"岳阳楼记（节选）",l:["先天下之忧而忧，后天下之乐而乐。"]}
+    ]},
+    {n:"延安",c:"陕西·延安",lat:36.60,lng:109.49,y:"约 1040 年",note:"任陕西经略副使，镇守西北边陲。",poems:[
+      {t:"渔家傲·秋思",l:["塞下秋来风景异，衡阳雁去无留意。","四面边声连角起，千嶂里，长烟落日孤城闭。"]}
+    ]}
+  ]
+},
+{
+  id:"ouyangxiu", name:"欧阳修", dynasty:"宋", years:"1007—1072", title:"醉翁", color:"#6b7c5c",
+  intro:"字永叔，号醉翁、六一居士，庐陵人。北宋文坛领袖，唐宋八大家之一。",
+  places:[
+    {n:"庐陵",c:"江西·吉安",lat:27.11,lng:114.99,y:"1007 年",note:"生于庐陵，四岁丧父，母亲教读。",poems:[
+      {t:"生查子·元夕",l:["去年元夜时，花市灯如昼。","月上柳梢头，人约黄昏后。"]}
+    ]},
+    {n:"滁州",c:"安徽·滁州",lat:32.30,lng:118.32,y:"1045 年",note:"被贬滁州，写下《醉翁亭记》。",poems:[
+      {t:"醉翁亭记（节选）",l:["醉翁之意不在酒，在乎山水之间也。"]}
+    ]},
+    {n:"颍州",c:"安徽·阜阳",lat:32.90,lng:115.82,y:"约 1071 年",note:"晚年退居颍州，自号六一居士。",poems:[
+      {t:"采桑子·群芳过后西湖好",l:["群芳过后西湖好，狼籍残红。","飞絮濛濛，垂柳阑干尽日风。"]}
+    ]}
+  ]
+},
+{
+  id:"liuyong", name:"柳永", dynasty:"宋", years:"约984—约1053", title:"词柳", color:"#7a5c8c",
+  intro:"字耆卿，崇安人。北宋第一个专力写词的词人，创制慢词，影响深远。",
+  places:[
+    {n:"崇安",c:"福建·武夷山",lat:27.72,lng:118.03,y:"约 984 年",note:"生于崇安，少年游学。",poems:[
+      {t:"望海潮·东南形胜",l:["东南形胜，三吴都会，钱塘自古繁华。","烟柳画桥，风帘翠幕，参差十万人家。"]}
+    ]},
+    {n:"杭州",c:"浙江·杭州",lat:30.27,lng:120.15,y:"约 1020 年",note:"流连杭州，写下《望海潮》。",poems:[
+      {t:"望海潮·东南形胜（节选）",l:["有三秋桂子，十里荷花。","羌管弄晴，菱歌泛夜，嬉嬉钓叟莲娃。"]}
+    ]},
+    {n:"汴京",c:"河南·开封",lat:34.80,lng:114.31,y:"约 1034 年",note:"屡试不第，后中进士，仕途坎坷。",poems:[
+      {t:"雨霖铃·寒蝉凄切（节选）",l:["寒蝉凄切，对长亭晚，骤雨初歇。","……","多情自古伤离别，更那堪，冷落清秋节！"]}
+    ]}
+  ]
+},
+{
+  id:"huangtingjian", name:"黄庭坚", dynasty:"宋", years:"1045—1105", title:"山谷道人", color:"#6b8c6b",
+  intro:"字鲁直，号山谷道人，洪州分宁人。苏门四学士之首，诗风奇峭，书法自成一家。",
+  places:[
+    {n:"分宁",c:"江西·修水",lat:29.04,lng:114.55,y:"1045 年",note:"生于洪州分宁，家学渊源。",poems:[
+      {t:"登快阁",l:["痴儿了却公家事，快阁东西倚晚晴。","落木千山天远大，澄江一道月分明。"]}
+    ]},
+    {n:"汴京",c:"河南·开封",lat:34.80,lng:114.31,y:"约 1070 年",note:"入京应试，师从苏轼，为苏门四学士之首。",poems:[
+      {t:"鄂州南楼书事",l:["四顾山光接水光，凭栏十里芰荷香。","清风明月无人管，并作南楼一味凉。"]}
+    ]},
+    {n:"宜州",c:"广西·宜州",lat:24.49,lng:108.66,y:"1103 年",note:"被贬宜州，卒于贬所。",poems:[
+      {t:"南乡子·诸将说封侯",l:["诸将说封侯，短笛长歌独倚楼。","万事尽随风雨去，休休，戏马台南金络头。"]}
+    ]}
+  ]
+},
+{
+  id:"qinguan", name:"秦观", dynasty:"宋", years:"1049—1100", title:"淮海居士", color:"#7a6b8c",
+  intro:"字少游，号淮海居士，高邮人。苏门四学士之一，词风婉约，为北宋婉约词代表。",
+  places:[
+    {n:"高邮",c:"江苏·高邮",lat:32.78,lng:119.44,y:"1049 年",note:"生于高邮，少年豪隽。",poems:[
+      {t:"鹊桥仙·纤云弄巧",l:["纤云弄巧，飞星传恨，银汉迢迢暗度。","金风玉露一相逢，便胜却人间无数。","两情若是久长时，又岂在朝朝暮暮。"]}
+    ]},
+    {n:"汴京",c:"河南·开封",lat:34.80,lng:114.31,y:"约 1085 年",note:"入京应试，师事苏轼。",poems:[
+      {t:"望海潮·梅英疏淡",l:["梅英疏淡，冰澌溶泄，东风暗换年华。","金谷俊游，铜驼巷陌，新晴细履平沙。"]}
+    ]},
+    {n:"郴州",c:"湖南·郴州",lat:25.78,lng:113.01,y:"约 1096 年",note:"屡遭贬谪，流放郴州，词风转为凄婉。",poems:[
+      {t:"踏莎行·郴州旅舍",l:["雾失楼台，月迷津渡。桃源望断无寻处。","可堪孤馆闭春寒，杜鹃声里斜阳暮。"]}
+    ]}
+  ]
+},
+{
+  id:"zhoubangyan", name:"周邦彦", dynasty:"宋", years:"1056—1121", title:"清真居士", color:"#6b7a8c",
+  intro:"字美成，号清真居士，钱塘人。精通音律，集北宋婉约词大成，被尊为「词中老杜」。",
+  places:[
+    {n:"钱塘",c:"浙江·杭州",lat:30.27,lng:120.15,y:"1056 年",note:"生于钱塘，少年博学。",poems:[
+      {t:"苏幕遮·燎沉香",l:["燎沉香，消溽暑。鸟雀呼晴，侵晓窥檐语。","叶上初阳干宿雨，水面清圆，一一风荷举。"]}
+    ]},
+    {n:"汴京",c:"河南·开封",lat:34.80,lng:114.31,y:"约 1080 年",note:"入京为太学生，后任大晟府提举。",poems:[
+      {t:"少年游·并刀如水",l:["并刀如水，吴盐胜雪，纤手破新橙。","锦幄初温，兽烟不断，相对坐调笙。"]}
+    ]}
+  ]
+},
+{
+  id:"yangwanli", name:"杨万里", dynasty:"宋", years:"1127—1206", title:"诚斋体", color:"#6b8c72",
+  intro:"字廷秀，号诚斋，吉水人。南宋四大家之一，诗风活泼自然，号称「诚斋体」。",
+  places:[
+    {n:"吉水",c:"江西·吉水",lat:27.21,lng:115.13,y:"1127 年",note:"生于吉水，少年力学。",poems:[
+      {t:"小池",l:["泉眼无声惜细流，树阴照水爱晴柔。","小荷才露尖尖角，早有蜻蜓立上头。"]}
+    ]},
+    {n:"临安",c:"浙江·杭州",lat:30.27,lng:120.15,y:"约 1160 年",note:"入朝为官，历任多职。",poems:[
+      {t:"晓出净慈寺送林子方",l:["毕竟西湖六月中，风光不与四时同。","接天莲叶无穷碧，映日荷花别样红。"]}
+    ]},
+    {n:"惠州",c:"广东·惠州",lat:23.11,lng:114.42,y:"约 1180 年",note:"任广东提点刑狱，游历岭南。",poems:[
+      {t:"过松源晨炊漆公店",l:["莫言下岭便无难，赚得行人错喜欢。","正入万山圈子里，一山放出一山拦。"]}
+    ]}
+  ]
+},
+{
+  id:"fanchengda", name:"范成大", dynasty:"宋", years:"1126—1193", title:"石湖居士", color:"#7a8c5c",
+  intro:"字致能，号石湖居士，平江吴县人。南宋四大家之一，以田园诗著称。",
+  places:[
+    {n:"苏州",c:"江苏·苏州",lat:31.30,lng:120.58,y:"1126 年",note:"生于吴县，晚年退居石湖。",poems:[
+      {t:"四时田园杂兴·其二十五",l:["梅子金黄杏子肥，麦花雪白菜花稀。","日长篱落无人过，惟有蜻蜓蛱蝶飞。"]}
+    ]},
+    {n:"桂林",c:"广西·桂林",lat:25.27,lng:110.29,y:"约 1172 年",note:"任广西经略安抚使，游历桂林山水。",poems:[
+      {t:"桂林七星岩（节选）",l:["洞门千仞锁云雷，玉笋瑶簪次第排。"]}
+    ]},
+    {n:"成都",c:"四川·成都",lat:30.57,lng:104.07,y:"约 1175 年",note:"任四川制置使，入蜀任职。",poems:[
+      {t:"浣花溪（节选）",l:["浣花溪里花无数，中有诗人旧草堂。"]}
+    ]}
+  ]
+},
+{
+  id:"jiangkui", name:"姜夔", dynasty:"宋", years:"约1155—1221", title:"白石道人", color:"#6b8c8c",
+  intro:"字尧章，号白石道人，饶州鄱阳人。南宋词坛大家，精通音律，词风清空骚雅。",
+  places:[
+    {n:"鄱阳",c:"江西·鄱阳",lat:29.01,lng:116.70,y:"约 1155 年",note:"生于鄱阳，少年孤贫。",poems:[
+      {t:"扬州慢·淮左名都",l:["淮左名都，竹西佳处，解鞍少驻初程。","过春风十里，尽荠麦青青。"]}
+    ]},
+    {n:"扬州",c:"江苏·扬州",lat:32.39,lng:119.42,y:"约 1176 年",note:"途经扬州，感金兵劫后残破，作《扬州慢》。",poems:[
+      {t:"扬州慢·淮左名都（节选）",l:["二十四桥仍在，波心荡、冷月无声。","念桥边红药，年年知为谁生？"]}
+    ]},
+    {n:"杭州",c:"浙江·杭州",lat:30.27,lng:120.15,y:"约 1200 年",note:"晚年居杭州西湖，卒于临安。",poems:[
+      {t:"暗香·旧时月色",l:["旧时月色，算几番照我，梅边吹笛。","唤起玉人，不管清寒与攀摘。"]}
+    ]}
+  ]
+},
+{
+  id:"wentianxiang", name:"文天祥", dynasty:"宋", years:"1236—1283", title:"民族英雄", color:"#9c3b2e",
+  intro:"字宋瑞，号文山，吉州庐陵人。南宋政治家、文学家，抗元名臣，以忠节著称。",
+  places:[
+    {n:"庐陵",c:"江西·吉安",lat:27.11,lng:114.99,y:"1236 年",note:"生于庐陵，少年立志报国。",poems:[
+      {t:"过零丁洋",l:["辛苦遭逢起一经，干戈寥落四周星。","山河破碎风飘絮，身世浮沉雨打萍。","人生自古谁无死？留取丹心照汗青。"]}
+    ]},
+    {n:"临安",c:"浙江·杭州",lat:30.27,lng:120.15,y:"约 1274 年",note:"勤王入卫，知临安府。",poems:[
+      {t:"正气歌（节选）",l:["天地有正气，杂然赋流形。","下则为河岳，上则为日星。"]}
+    ]},
+    {n:"零丁洋",c:"广东·深圳",lat:22.54,lng:113.94,y:"1279 年",note:"兵败被俘，过零丁洋时写下绝命诗。",poems:[
+      {t:"过零丁洋（节选）",l:["惶恐滩头说惶恐，零丁洋里叹零丁。","人生自古谁无死？留取丹心照汗青。"]}
+    ]}
+  ]
+},
+{
+  id:"yanshu", name:"晏殊", dynasty:"宋", years:"991—1055", title:"太平宰相", color:"#8c7a5c",
+  intro:"字同叔，抚州临川人。北宋词人、政治家，词风闲雅，有「宰相词人」之称。",
+  places:[
+    {n:"临川",c:"江西·抚州",lat:27.98,lng:116.36,y:"991 年",note:"生于临川，七岁能文，被誉为神童。",poems:[
+      {t:"浣溪沙·一曲新词酒一杯",l:["一曲新词酒一杯，去年天气旧亭台。","夕阳西下几时回？","无可奈何花落去，似曾相识燕归来。"]}
+    ]},
+    {n:"汴京",c:"河南·开封",lat:34.80,lng:114.31,y:"约 1010 年",note:"入朝为官，历任要职，门生遍布。",poems:[
+      {t:"蝶恋花·槛菊愁烟兰泣露",l:["槛菊愁烟兰泣露，罗幕轻寒，燕子双飞去。","明月不谙离恨苦，斜光到晓穿朱户。"]}
+    ]}
+  ]
+},
+{
+  id:"yanjidao", name:"晏几道", dynasty:"宋", years:"1038—1110", title:"小晏", color:"#8c6b7a",
+  intro:"字叔原，号小山，晏殊第七子。词风哀感缠绵，与其父并称「二晏」。",
+  places:[
+    {n:"临川",c:"江西·抚州",lat:27.98,lng:116.36,y:"1038 年",note:"生于临川，出身相门。",poems:[
+      {t:"临江仙·梦后楼台高锁",l:["梦后楼台高锁，酒醒帘幕低垂。","去年春恨却来时。","落花人独立，微雨燕双飞。"]}
+    ]},
+    {n:"汴京",c:"河南·开封",lat:34.80,lng:114.31,y:"约 1060 年",note:"在京任职，后家道中落。",poems:[
+      {t:"鹧鸪天·彩袖殷勤捧玉钟",l:["彩袖殷勤捧玉钟，当年拚却醉颜红。","舞低杨柳楼心月，歌尽桃花扇底风。"]}
+    ]}
+  ]
+},
+{
+  id:"meiyaochen", name:"梅尧臣", dynasty:"宋", years:"1002—1060", title:"宛陵先生", color:"#6b8c6b",
+  intro:"字圣俞，宣州宣城人。北宋 realism 诗人，与苏舜钦并称「苏梅」，欧阳修推为重。",
+  places:[
+    {n:"宣城",c:"安徽·宣城",lat:30.94,lng:118.76,y:"1002 年",note:"生于宣城，世称宛陵先生。",poems:[
+      {t:"鲁山山行",l:["适与野情惬，千山高复低。","好峰随处改，幽径独行迷。"]}
+    ]},
+    {n:"汴京",c:"河南·开封",lat:34.80,lng:114.31,y:"约 1050 年",note:"入京为官，参与诗文革新。",poems:[
+      {t:"陶者",l:["陶尽门前土，屋上无片瓦。","十指不沾泥，鳞鳞居大厦。"]}
+    ]}
+  ]
+},
+{
+  id:"sushunqin", name:"苏舜钦", dynasty:"宋", years:"1008—1048", title:"沧浪翁", color:"#6b7a8c",
+  intro:"字子美，绵州盐泉人。与梅尧臣齐名，诗风豪放，后因罪被贬，隐居苏州沧浪亭。",
+  places:[
+    {n:"苏州",c:"江苏·苏州",lat:31.30,lng:120.58,y:"约 1045 年",note:"被贬后居苏州，筑沧浪亭。",poems:[
+      {t:"沧浪怀古",l:["沧浪亭下水如苔，昔日游人今不来。"]}
+    ]},
+    {n:"汴京",c:"河南·开封",lat:34.80,lng:114.31,y:"约 1040 年",note:"入朝为官，因进奏院事件被贬。",poems:[
+      {t:"淮中晚泊犊头",l:["春阴垂野草青青，时有幽花一树明。","晚泊孤舟古祠下，满川风雨看潮生。"]}
+    ]}
+  ]
+},
+{
+  id:"suzhe", name:"苏辙", dynasty:"宋", years:"1039—1112", title:"颍滨遗老", color:"#7a6b8c",
+  intro:"字子由，号颍滨遗老，苏轼之弟。唐宋八大家之一，文章沉静淡泊。",
+  places:[
+    {n:"眉山",c:"四川·眉山",lat:30.05,lng:103.85,y:"1039 年",note:"生于眉山，与兄苏轼同学。",poems:[
+      {t:"怀渑池寄子瞻兄",l:["相携话别郑原上，共道长途怕雪泥。","归骑还寻大梁陌，行人已度古崤西。"]}
+    ]},
+    {n:"汴京",c:"河南·开封",lat:34.80,lng:114.31,y:"约 1060 年",note:"入京应试，与兄同榜进士。",poems:[
+      {t:"上枢密韩太尉书（节选）",l:["文者气之所形，然文不可以学而能，气可以养而致。"]}
+    ]},
+    {n:"颍昌",c:"河南·许昌",lat:34.03,lng:113.85,y:"约 1094 年",note:"晚年贬居颍昌，自号颍滨遗老。",poems:[
+      {t:"颍滨遗老传（节选）",l:["吾读书求学，晚乃知道之所在。"]}
+    ]}
+  ]
+},
+{
+  id:"zenggong", name:"曾巩", dynasty:"宋", years:"1019—1083", title:"南丰先生", color:"#6b8c7a",
+  intro:"字子固，南丰人。唐宋八大家之一，文章平易醇正，为欧阳修所重。",
+  places:[
+    {n:"南丰",c:"江西·南丰",lat:27.22,lng:116.52,y:"1019 年",note:"生于南丰，少年聪慧。",poems:[
+      {t:"西楼",l:["海浪如云去却回，北风吹起数声雷。","朱楼四面钩疏箔，卧看千山急雨来。"]}
+    ]},
+    {n:"汴京",c:"河南·开封",lat:34.80,lng:114.31,y:"约 1057 年",note:"与苏轼等同榜进士，入朝为官。",poems:[
+      {t:"城南",l:["雨过横塘水满堤，乱山高下路东西。"]}
+    ]}
+  ]
+},
+{
+  id:"simaguang", name:"司马光", dynasty:"宋", years:"1019—1086", title:"迂叟", color:"#7a7a6b",
+  intro:"字君实，号迂叟，陕州夏县人。政治家、史学家，主持编纂《资治通鉴》。",
+  places:[
+    {n:"夏县",c:"山西·运城",lat:35.14,lng:111.22,y:"1019 年",note:"生于夏县，以「司马光砸缸」故事闻名。",poems:[
+      {t:"客中初夏",l:["四月清和雨乍晴，南山当户转分明。","更无柳絮因风起，惟有葵花向日倾。"]}
+    ]},
+    {n:"汴京",c:"河南·开封",lat:34.80,lng:114.31,y:"约 1060 年",note:"在朝为官，反对王安石变法。",poems:[
+      {t:"咏雪",l:["乱飘僧舍茶烟湿，密洒歌楼酒力微。"]}
+    ]}
+  ]
+},
+{
+  id:"hezhu", name:"贺铸", dynasty:"宋", years:"1052—1125", title:"贺鬼头", color:"#6b6b8c",
+  intro:"字方回，号庆湖遗老，卫州共城人。词风多样，善写相思，因貌丑被称为「贺鬼头」。",
+  places:[
+    {n:"共城",c:"河南·新乡",lat:35.46,lng:113.93,y:"1052 年",note:"生于共城，少年尚武。",poems:[
+      {t:"青玉案·凌波不过横塘路",l:["凌波不过横塘路，但目送、芳尘去。","锦瑟华年谁与度？","一川烟草，满城风絮，梅子黄时雨。"]}
+    ]},
+    {n:"苏州",c:"江苏·苏州",lat:31.30,lng:120.58,y:"约 1090 年",note:"任苏州通判，晚年退居吴下。",poems:[
+      {t:"鹧鸪天·重过阊门万事非",l:["重过阊门万事非，同来何事不同归？","梧桐半死清霜后，头白鸳鸯失伴飞。"]}
+    ]}
+  ]
+},
+{
+  id:"zhangxiaoxiang", name:"张孝祥", dynasty:"宋", years:"1132—1170", title:"于湖居士", color:"#5c7a8c",
+  intro:"字安国，号于湖居士，和州乌江人。南宋词人，词风豪放，与张元干并称「二张」。",
+  places:[
+    {n:"和州",c:"安徽·马鞍山",lat:31.72,lng:118.36,y:"1132 年",note:"生于和州乌江。",poems:[
+      {t:"六州歌头·长淮望断（节选）",l:["长淮望断，关塞莽然平。","征尘暗，霜风劲，悄边声。"]}
+    ]},
+    {n:"荆州",c:"湖北·荆州",lat:30.34,lng:112.24,y:"约 1165 年",note:"任知荆南府，写下豪放词章。",poems:[
+      {t:"念奴娇·过洞庭",l:["洞庭青草，近中秋、更无一点风色。","玉鉴琼田三万顷，著我扁舟一叶。","素月分辉，明河共影，表里俱澄澈。"]}
+    ]}
+  ]
+},
+{
+  id:"zhangyuangan", name:"张元干", dynasty:"宋", years:"1091—1175", title:"芦川居士", color:"#7a6b8c",
+  intro:"字仲宗，号芦川居士，长乐人。南宋爱国词人，词风慷慨悲凉。",
+  places:[
+    {n:"长乐",c:"福建·福州",lat:26.00,lng:119.52,y:"1091 年",note:"生于长乐，少年有志。",poems:[
+      {t:"贺新郎·送胡邦衡待制赴新州（节选）",l:["梦绕神州路。怅秋风、连营画角，故宫离黍。"]}
+    ]},
+    {n:"汴京",c:"河南·开封",lat:34.80,lng:114.31,y:"约 1120 年",note:"在京为官，靖康之变后南渡。",poems:[
+      {t:"兰陵王·卷珠箔（节选）",l:["卷珠箔，朝雨轻阴乍阁。","正檐絮乱飞，庭院黄昏，悄无个。"]}
+    ]}
+  ]
+},
+{
+  id:"chenliang", name:"陈亮", dynasty:"宋", years:"1143—1194", title:"龙川先生", color:"#9c5c3c",
+  intro:"字同甫，号龙川，永康人。南宋思想家、词人，主张抗金，与辛弃疾交厚。",
+  places:[
+    {n:"永康",c:"浙江·金华",lat:28.89,lng:120.04,y:"1143 年",note:"生于永康，好谈兵略。",poems:[
+      {t:"水调歌头·送章德茂大卿使虏（节选）",l:["不见南师久，谩说北群空。","当场只手，毕竟还我万夫雄。"]}
+    ]},
+    {n:"临安",c:"浙江·杭州",lat:30.27,lng:120.15,y:"约 1180 年",note:"入京上书言事，屡遭挫折。",poems:[
+      {t:"念奴娇·登多景楼（节选）",l:["危楼还望，叹此意、今古几人曾会。"]}
+    ]}
+  ]
+},
+{
+  id:"liuguo", name:"刘过", dynasty:"宋", years:"1154—1206", title:"龙洲道人", color:"#7a6b5c",
+  intro:"字改之，号龙洲道人，太和人。南宋词人，布衣终身，词风豪放，与辛弃疾相近。",
+  places:[
+    {n:"太和",c:"江西·泰和",lat:26.79,lng:114.91,y:"1154 年",note:"生于太和，少有大志。",poems:[
+      {t:"唐多令·芦叶满汀洲",l:["芦叶满汀洲，寒沙带浅流。","二十年重过南楼。","柳下系船犹未稳，能几日，又中秋。"]}
+    ]},
+    {n:"武昌",c:"湖北·武汉",lat:30.55,lng:114.30,y:"约 1180 年",note:"漂泊武昌，重过南楼感怀。",poems:[
+      {t:"唐多令·芦叶满汀洲（节选）",l:["黄鹤断矶头，故人今在否？","旧江山浑是新愁。"]}
+    ]}
+  ]
+},
+{
+  id:"dafugushi", name:"戴复古", dynasty:"宋", years:"1167—1248", title:"石屏诗人", color:"#6b8c7a",
+  intro:"字式之，号石屏，天台黄岩人。南宋江湖诗派代表，一生漫游，足迹遍及江南。",
+  places:[
+    {n:"黄岩",c:"浙江·台州",lat:28.65,lng:121.25,y:"1167 年",note:"生于黄岩，终身布衣，一生漫游江湖。",poems:[
+      {t:"江村晚眺",l:["江头落日照平沙，潮退渔船阁岸斜。","白鸟一双临水立，见人惊起入芦花。"]}
+    ]},
+    {n:"临安",c:"浙江·杭州",lat:30.27,lng:120.15,y:"约 1200 年",note:"漫游至临安，以诗名世。",poems:[
+      {t:"寄韩仲止",l:["常忆相逢笑语温，别来岁月几番新。"]}
+    ]}
+  ]
+},
+{
+  id:"liukedzhuang", name:"刘克庄", dynasty:"宋", years:"1187—1269", title:"后村居士", color:"#7a5c6b",
+  intro:"字潜夫，号后村，莆田人。南宋诗人、词人，江湖诗派领袖，作品丰宏。",
+  places:[
+    {n:"莆田",c:"福建·莆田",lat:25.43,lng:119.01,y:"1187 年",note:"生于莆田，早有诗名。",poems:[
+      {t:"戊辰即事",l:["诗人安得有青衫？今岁和戎百万缣。"]}
+    ]},
+    {n:"临安",c:"浙江·杭州",lat:30.27,lng:120.15,y:"约 1230 年",note:"入朝为官，屡遭贬谪。",poems:[
+      {t:"苦寒行",l:["十月边头风色恶，官军身上衣裘薄。"]}
+    ]}
+  ]
+},
+{
+  id:"yuefei", name:"岳飞", dynasty:"宋", years:"1103—1142", title:"民族英雄", color:"#9c3b2e",
+  intro:"字鹏举，相州汤阴人。南宋抗金名将，民族英雄，词作《满江红》激励千古。",
+  places:[
+    {n:"汤阴",c:"河南·安阳",lat:36.05,lng:114.35,y:"1103 年",note:"生于汤阴，少年习武。",poems:[
+      {t:"满江红·写怀（节选）",l:["怒发冲冠，凭栏处、潇潇雨歇。","抬望眼，仰天长啸，壮怀激烈。"]}
+    ]},
+    {n:"临安",c:"浙江·杭州",lat:30.27,lng:120.15,y:"约 1135 年",note:"在朝任职，力主北伐，后遇害于风波亭。",poems:[
+      {t:"满江红·写怀（节选）",l:["三十功名尘与土，八千里路云和月。","莫等闲，白了少年头，空悲切！"]}
+    ]}
+  ]
+},
+{
+  id:"zhuxi", name:"朱熹", dynasty:"宋", years:"1130—1200", title:"晦庵先生", color:"#6b7a6b",
+  intro:"字元晦，号晦庵，婺源人。南宋理学家、教育家，集理学之大成。",
+  places:[
+    {n:"婺源",c:"江西·婺源",lat:29.25,lng:117.86,y:"1130 年",note:"生于婺源，后随父迁居福建。",poems:[
+      {t:"观书有感",l:["半亩方塘一鉴开，天光云影共徘徊。","问渠那得清如许？为有源头活水来。"]}
+    ]},
+    {n:"武夷山",c:"福建·武夷山",lat:27.72,lng:118.03,y:"约 1180 年",note:"在武夷山讲学，创办书院。",poems:[
+      {t:"春日",l:["胜日寻芳泗水滨，无边光景一时新。","等闲识得东风面，万紫千红总是春。"]}
+    ]}
+  ]
+},
+{
+  id:"wangchangling2", name:"王湾", dynasty:"唐", years:"?—? ", title:"盛唐诗人", color:"#6b7a8c",
+  intro:"洛阳人。玄宗先天年间进士，诗风清丽，以《次北固山下》名世。",
+  places:[
+    {n:"洛阳",c:"河南·洛阳",lat:34.62,lng:112.45,y:"约 710 年",note:"生于洛阳，开元初进士。",poems:[
+      {t:"次北固山下",l:["客路青山外，行舟绿水前。","潮平两岸阔，风正一帆悬。","海日生残夜，江春入旧年。","乡书何处达？归雁洛阳边。"]}
+    ]},
+    {n:"镇江",c:"江苏·镇江",lat:32.19,lng:119.45,y:"约 713 年",note:"沿江东下，泊舟北固山下。",poems:[
+      {t:"次北固山下（节选）",l:["海日生残夜，江春入旧年。","乡书何处达？归雁洛阳边。"]}
+    ]}
+  ]
+},
+{
+  id:"changjian", name:"常建", dynasty:"唐", years:"?—? ", title:"山水诗人", color:"#5c8c72",
+  intro:"长安人。开元进士，诗风清淡，多写山水隐逸。",
+  places:[
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 725 年",note:"生于长安，开元进士。",poems:[
+      {t:"题破山寺后禅院",l:["清晨入古寺，初日照高林。","曲径通幽处，禅房花木深。","山光悦鸟性，潭影空人心。","万籁此都寂，但余钟磬音。"]}
+    ]},
+    {n:"常熟",c:"江苏·常熟",lat:31.65,lng:120.75,y:"约 730 年",note:"游破山寺，题诗于后禅院。",poems:[
+      {t:"宿王昌龄隐居",l:["清溪深不测，隐处唯孤云。","松际露微月，清光犹为君。"]}
+    ]}
+  ]
+},
+{
+  id:"liqi", name:"李颀", dynasty:"唐", years:"690—751", title:"边塞诗人", color:"#8c6b5c",
+  intro:"东川人。开元进士，诗以边塞和音乐题材见长。",
+  places:[
+    {n:"登封",c:"河南·登封",lat:34.45,lng:113.02,y:"约 690 年",note:"生于东川，隐居嵩山。",poems:[
+      {t:"古从军行（节选）",l:["白日登山望烽火，黄昏饮马傍交河。","行人刁斗风沙暗，公主琵琶幽怨多。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 730 年",note:"入京应试，官至新乡县尉。",poems:[
+      {t:"送魏万之京",l:["朝闻游子唱离歌，昨夜微霜初渡河。","鸿雁不堪愁里听，云山况是客中过。"]}
+    ]}
+  ]
+},
+{
+  id:"zhangji", name:"张籍", dynasty:"唐", years:"约766—约830", title:"张水部", color:"#6b8c6b",
+  intro:"字文昌，和州乌江人。中唐诗人，乐府诗反映民生，与白居易唱和。",
+  places:[
+    {n:"和州",c:"安徽·马鞍山",lat:31.72,lng:118.36,y:"约 766 年",note:"生于和州乌江。",poems:[
+      {t:"秋思",l:["洛阳城里见秋风，欲作家书意万重。","复恐匆匆说不尽，行人临发又开封。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 800 年",note:"入京为官，任水部员外郎。",poems:[
+      {t:"节妇吟",l:["君知妾有夫，赠妾双明珠。","感君缠绵意，系在红罗襦。"]}
+    ]}
+  ]
+},
+{
+  id:"wangjian", name:"王建", dynasty:"唐", years:"约767—约830", title:"宫词百首", color:"#8c7a5c",
+  intro:"字仲初，颍川人。中唐诗人，以《宫词》百首和乐府诗著称。",
+  places:[
+    {n:"颍川",c:"河南·许昌",lat:34.03,lng:113.85,y:"约 767 年",note:"生于颍川，少年从军。",poems:[
+      {t:"十五夜望月",l:["中庭地白树栖鸦，冷露无声湿桂花。","今夜月明人尽望，不知秋思落谁家。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 800 年",note:"入京为官，与张籍齐名。",poems:[
+      {t:"宫词（节选）",l:["厂库新开晓日红，宫人争看内家封。"]}
+    ]}
+  ]
+},
+{
+  id:"xuetao", name:"薛涛", dynasty:"唐", years:"约768—832", title:"女校书", color:"#a06b7a",
+  intro:"字洪度，长安人。唐代才女、女诗人，居于成都浣花溪，创「薛涛笺」。",
+  places:[
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 768 年",note:"生于长安，幼随父入蜀。",poems:[
+      {t:"送友人",l:["水国蒹葭夜有霜，月寒山色共苍苍。","谁言千里自今夕，离梦杳如关塞长。"]}
+    ]},
+    {n:"成都",c:"四川·成都",lat:30.57,lng:104.07,y:"约 790 年",note:"定居浣花溪，以诗名动蜀中。",poems:[
+      {t:"筹边楼",l:["平临云鸟八窗秋，壮压西川四十州。","诸将莫贪羌族马，最高层处见边头。"]}
+    ]}
+  ]
+},
+{
+  id:"weizhuang", name:"韦庄", dynasty:"唐", years:"836—910", title:"秦妇吟秀才", color:"#7a6b8c",
+  intro:"字端己，长安人。晚唐词人、诗人，因《秦妇吟》得名，后仕前蜀。",
+  places:[
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"836 年",note:"生于长安，亲历黄巢之乱。",poems:[
+      {t:"秦妇吟（节选）",l:["中和癸卯春三月，洛阳城外花如雪。","东西路人绝，何处相逢话离别。"]}
+    ]},
+    {n:"成都",c:"四川·成都",lat:30.57,lng:104.07,y:"约 890 年",note:"入蜀依王建，仕前蜀，卒于成都。",poems:[
+      {t:"菩萨蛮·人人尽说江南好",l:["人人尽说江南好，游人只合江南老。","春水碧于天，画船听雨眠。"]}
+    ]}
+  ]
+},
+{
+  id:"luoyin", name:"罗隐", dynasty:"唐", years:"833—909", title:"诗谶", color:"#6b6b7a",
+  intro:"字昭谏，新城人。晚唐诗人，屡试不第，诗多讽刺，语言通俗。",
+  places:[
+    {n:"新城",c:"浙江·杭州",lat:30.05,lng:119.72,y:"833 年",note:"生于新城（今富阳），少有才名。",poems:[
+      {t:"蜂",l:["不论平地与山尖，无限风光尽被占。","采得百花成蜜后，为谁辛苦为谁甜？"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 860 年",note:"十上不第，在长安久困。",poems:[
+      {t:"自遣",l:["得即高歌失即休，多愁多恨亦悠悠。","今朝有酒今朝醉，明日愁来明日愁。"]}
+    ]}
+  ]
+},
+{
+  id:"duxunhe", name:"杜荀鹤", dynasty:"唐", years:"846—904", title:"唐风集", color:"#6b8c6b",
+  intro:"字彦之，号九华山人，池州石埭人。晚唐诗人，诗风通俗，多写民间疾苦。",
+  places:[
+    {n:"九华山",c:"安徽·池州",lat:30.67,lng:117.81,y:"约 870 年",note:"隐居九华山苦读，自号九华山人。",poems:[
+      {t:"小松",l:["自小刺头深草里，而今渐觉出蓬蒿。","时人不识凌云木，直待凌云始道高。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 891 年",note:"屡试后中进士，入京为官。",poems:[
+      {t:"泾溪",l:["泾溪石险人兢慎，终岁不闻倾覆人。","却是平流无石处，时时闻说有沉沦。"]}
+    ]}
+  ]
+},
+{
+  id:"lulun", name:"卢纶", dynasty:"唐", years:"约737—约799", title:"大历十才子", color:"#6b7a8c",
+  intro:"字允言，河中蒲人。大历十才子之一，边塞诗雄浑。",
+  places:[
+    {n:"河中",c:"山西·永济",lat:34.86,lng:110.43,y:"约 737 年",note:"生于蒲州，屡举不第。",poems:[
+      {t:"塞下曲·其三",l:["月黑雁飞高，单于夜遁逃。","欲将轻骑逐，大雪满弓刀。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 780 年",note:"入京为官，为河中元帅浑瑊幕府。",poems:[
+      {t:"塞下曲·其二",l:["林暗草惊风，将军夜引弓。","平明寻白羽，没在石棱中。"]}
+    ]}
+  ]
+},
+{
+  id:"liyi", name:"李益", dynasty:"唐", years:"748—829", title:"边塞诗人", color:"#7a6b5c",
+  intro:"字君虞，姑臧人。中唐边塞诗人，诗多写边愁乡思。",
+  places:[
+    {n:"凉州",c:"甘肃·武威",lat:37.93,lng:102.64,y:"约 748 年",note:"生于姑臧，少年从军。",poems:[
+      {t:"夜上受降城闻笛",l:["回乐烽前沙似雪，受降城外月如霜。","不知何处吹芦管，一夜征人尽望乡。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 780 年",note:"入朝为官，官至礼部尚书。",poems:[
+      {t:"江南曲",l:["嫁得瞿塘贾，朝朝误妾期。","早知潮有信，嫁与弄潮儿。"]}
+    ]}
+  ]
+},
+{
+  id:"hanhong", name:"韩翃", dynasty:"唐", years:"?—? ", title:"大历十才子", color:"#6b8c6b",
+  intro:"字君平，南阳人。大历十才子之一，以《寒食》诗闻名。",
+  places:[
+    {n:"南阳",c:"河南·南阳",lat:32.99,lng:112.53,y:"约 720 年",note:"生于南阳，天宝进士。",poems:[
+      {t:"寒食",l:["春城无处不飞花，寒食东风御柳斜。","日暮汉宫传蜡烛，轻烟散入五侯家。"]}
+    ]},
+    {n:"长安",c:"陕西·西安",lat:34.27,lng:108.95,y:"约 780 年",note:"在京为官，后任中书舍人。",poems:[
+      {t:"宿石邑山中",l:["浮云不共此山齐，山霭苍苍望转迷。"]}
+    ]}
+  ]
+},
+{
+  id:"zhangjiuling2", name:"张继", dynasty:"唐", years:"?—约779", title:"枫桥夜泊", color:"#6b7a8c",
+  intro:"字懿孙，襄州人。天宝进士，以《枫桥夜泊》名垂千古。",
+  places:[
+    {n:"苏州",c:"江苏·苏州",lat:31.30,lng:120.58,y:"约 756 年",note:"安史之乱后避地江南，夜泊枫桥。",poems:[
+      {t:"枫桥夜泊",l:["月落乌啼霜满天，江枫渔火对愁眠。","姑苏城外寒山寺，夜半钟声到客船。"]}
+    ]},
+    {n:"襄阳",c:"湖北·襄阳",lat:32.04,lng:112.12,y:"约 750 年",note:"生于襄州，天宝进士。",poems:[
+      {t:"阊门即事",l:["耕夫召募逐楼船，春草青青万顷田。"]}
+    ]}
+  ]
+},
+{
+  id:"guanxiu", name:"贯休", dynasty:"唐", years:"832—912", title:"禅月大师", color:"#6b8c7a",
+  intro:"字德隐，婺州兰溪人。唐末诗僧、画家，诗风奇崛。",
+  places:[
+    {n:"兰溪",c:"浙江·金华",lat:29.21,lng:119.46,y:"832 年",note:"生于兰溪，七岁出家。",poems:[
+      {t:"公子行（节选）",l:["贵逼人来不自由，龙骧凤翥势难收。"]}
+    ]},
+    {n:"成都",c:"四川·成都",lat:30.57,lng:104.07,y:"约 900 年",note:"入蜀依王建，被赐号禅月大师。",poems:[
+      {t:"山居诗（节选）",l:["闲行闲坐任水云，野性从来不染尘。"]}
+    ]}
+  ]
+},
+{
+  id:"qiji", name:"齐己", dynasty:"唐", years:"约863—937", title:"诗僧", color:"#6b8c8c",
+  intro:"名得生，潭州益阳人。唐末五代诗僧，诗风清润。",
+  places:[
+    {n:"益阳",c:"湖南·益阳",lat:28.55,lng:112.36,y:"约 863 年",note:"生于益阳，幼出家。",poems:[
+      {t:"早梅",l:["万木冻欲折，孤根暖独回。","前村深雪里，昨夜一枝开。"]}
+    ]},
+    {n:"衡山",c:"湖南·衡阳",lat:27.25,lng:112.73,y:"约 900 年",note:"居衡山，与诗友唱和。",poems:[
+      {t:"寄镜湖朱处士",l:["溪浪连天阔，山云入望多。"]}
+    ]}
+  ]
+},
+{
+  id:"yemengde", name:"叶梦得", dynasty:"宋", years:"1077—1148", title:"石林居士", color:"#6b7a8c",
+  intro:"字少蕴，号石林居士，苏州吴县人。南宋词人，词风豪放。",
+  places:[
+    {n:"苏州",c:"江苏·苏州",lat:31.30,lng:120.58,y:"1077 年",note:"生于吴县，少年聪慧。",poems:[
+      {t:"虞美人·落花已作风前舞",l:["落花已作风前舞，又送黄昏雨。","晓来庭院半残红，惟有游丝千袅晴空。"]}
+    ]},
+    {n:"建康",c:"江苏·南京",lat:32.06,lng:118.80,y:"约 1130 年",note:"任建康知府，坚守江防。",poems:[
+      {t:"八声甘州·寄参寥子（节选）",l:["有情风、万里卷潮来，无情送潮归。"]}
+    ]}
+  ]
+},
+{
+  id:"chenyuyi", name:"陈与义", dynasty:"宋", years:"1090—1138", title:"简斋", color:"#7a6b8c",
+  intro:"字去非，号简斋，洛阳人。南宋诗人，江西诗派代表，诗风雄浑。",
+  places:[
+    {n:"洛阳",c:"河南·洛阳",lat:34.62,lng:112.45,y:"1090 年",note:"生于洛阳，少年成名。",poems:[
+      {t:"临江仙·夜登小阁忆洛中旧游",l:["忆昔午桥桥上饮，坐中多是豪英。","长沟流月去无声。","杏花疏影里，吹笛到天明。"]}
+    ]},
+    {n:"临安",c:"浙江·杭州",lat:30.27,lng:120.15,y:"约 1130 年",note:"南渡后入朝为官。",poems:[
+      {t:"登岳阳楼（节选）",l:["洞庭之东江水西，帘旌不动夕阳迟。"]}
+    ]}
+  ]
+},
+{
+  id:"zhaoshixiu", name:"赵师秀", dynasty:"宋", years:"?—1219", title:"永嘉四灵", color:"#6b8c7a",
+  intro:"字紫芝，号灵秀，永嘉人。南宋「永嘉四灵」之一，诗风清苦。",
+  places:[
+    {n:"永嘉",c:"浙江·温州",lat:28.00,lng:120.70,y:"约 1170 年",note:"生于永嘉，与徐照等并称四灵。",poems:[
+      {t:"约客",l:["黄梅时节家家雨，青草池塘处处蛙。","有约不来过夜半，闲敲棋子落灯花。"]}
+    ]},
+    {n:"临安",c:"浙江·杭州",lat:30.27,lng:120.15,y:"约 1200 年",note:"入京为官，仕途清淡。",poems:[
+      {t:"数日",l:["数日秋风欺病夫，尽吹黄叶下庭芜。"]}
+    ]}
+  ]
+},
+{
+  id:"wengjuan", name:"翁卷", dynasty:"宋", years:"?—? ", title:"永嘉四灵", color:"#7a8c6b",
+  intro:"字续古，一字灵舒，乐清人。南宋「永嘉四灵」之一。",
+  places:[
+    {n:"乐清",c:"浙江·温州",lat:28.12,lng:120.96,y:"约 1170 年",note:"生于乐清，终身布衣。",poems:[
+      {t:"乡村四月",l:["绿遍山原白满川，子规声里雨如烟。","乡村四月闲人少，才了蚕桑又插田。"]}
+    ]}
+  ]
+},
+{
+  id:"gaozhu", name:"高翥", dynasty:"宋", years:"1170—1241", title:"江湖诗派", color:"#6b8c8c",
+  intro:"字九万，号菊涧，余姚人。南宋江湖诗派诗人，诗风通俗。",
+  places:[
+    {n:"余姚",c:"浙江·宁波",lat:30.03,lng:121.15,y:"1170 年",note:"生于余姚，终身不仕。",poems:[
+      {t:"清明日对酒",l:["南北山头多墓田，清明祭扫各纷然。","纸灰飞作白蝴蝶，泪血染成红杜鹃。"]}
+    ]}
+  ]
+},
+{
+  id:"wangyuanliang", name:"汪元量", dynasty:"宋", years:"1241—1317", title:"水云", color:"#7a6b7a",
+  intro:"字大有，号水云，钱塘人。南宋末诗人，以亡国诗著称。",
+  places:[
+    {n:"钱塘",c:"浙江·杭州",lat:30.27,lng:120.15,y:"1241 年",note:"生于钱塘，以琴艺入宫。",poems:[
+      {t:"湖州歌（节选）",l:["北望燕云不尽头，大江东去水悠悠。"]}
+    ]},
+    {n:"大都",c:"北京",lat:39.91,lng:116.38,y:"约 1280 年",note:"南宋亡后被俘北上，羁留大都。",poems:[
+      {t:"金陵驿（节选）",l:["草合离宫转夕晖，孤云飘泊复何依。"]}
+    ]}
+  ]
+},
+{
+  id:"wangwei2", name:"王绩", dynasty:"唐", years:"约590—644", title:"东皋子", color:"#6b8c7a",
+  intro:"字无功，号东皋子，绛州龙门人。初唐诗人，以《野望》著称。",
+  places:[
+    {n:"龙门",c:"山西·河津",lat:35.60,lng:110.44,y:"约 590 年",note:"生于绛州龙门，隋末为官。",poems:[
+      {t:"野望",l:["东皋薄暮望，徙倚欲何依。","树树皆秋色，山山唯落晖。","牧人驱犊返，猎马带禽归。","相顾无相识，长歌怀采薇。"]}
+    ]}
+  ]
+},
+{
+  id:"shenquanqi", name:"沈佺期", dynasty:"唐", years:"约656—714", title:"律诗奠基", color:"#6b7a8c",
+  intro:"字云卿，相州内黄人。与宋之问并称「沈宋」，对律诗定型有贡献。",
+  places:[
+    {n:"内黄",c:"河南·安阳",lat:36.12,lng:114.55,y:"约 656 年",note:"生于相州内黄，上元进士。",poems:[
+      {t:"独不见",l:["卢家少妇郁金堂，海燕双栖玳瑁梁。","九月寒砧催木叶，十年征戍忆辽阳。"]}
+    ]},
+    {n:"驩州",c:"越南·乂安",lat:18.68,lng:105.67,y:"约 705 年",note:"因罪被贬驩州，写下悲怆诗篇。",poems:[
+      {t:"被贬驩州（节选）",l:["北极怀明主，南溟作逐臣。"]}
+    ]}
+  ]
+},
+{
+  id:"songzhiwen", name:"宋之问", dynasty:"唐", years:"约656—712", title:"律诗奠基", color:"#7a6b8c",
+  intro:"字延清，汾州西河人。与沈佺期并称「沈宋」，诗律严谨。",
+  places:[
+    {n:"汾州",c:"山西·汾阳",lat:37.27,lng:111.79,y:"约 656 年",note:"生于汾州，少年才俊。",poems:[
+      {t:"渡汉江",l:["岭外音书断，经冬复历春。","近乡情更怯，不敢问来人。"]}
+    ]},
+    {n:"洛阳",c:"河南·洛阳",lat:34.62,lng:112.45,y:"约 700 年",note:"在京为官，后因罪被贬。",poems:[
+      {t:"题大庾岭北驿",l:["阳月南飞雁，传闻至此回。","我行殊未已，何日复归来。"]}
+    ]}
+  ]
+},
+{
+  id:"chenshidao", name:"陈师道", dynasty:"宋", years:"1053—1102", title:"后山居士", color:"#6b7a8c",
+  intro:"字履常，号后山居士，彭城人。江西诗派代表，诗风简练。",
+  places:[
+    {n:"徐州",c:"江苏·徐州",lat:34.26,lng:117.18,y:"1053 年",note:"生于彭城，家境清贫。",poems:[
+      {t:"绝句",l:["书当快意读易尽，客有可人期不来。","世事相违每如此，好怀百岁几回开。"]}
+    ]},
+    {n:"汴京",c:"河南·开封",lat:34.80,lng:114.31,y:"约 1090 年",note:"入京为官，师事黄庭坚。",poems:[
+      {t:"春怀示邻里",l:["断墙着雨蜗成字，老屋无僧燕作家。"]}
+    ]}
+  ]
+},
+{
+  id:"chaobuzhi", name:"晁补之", dynasty:"宋", years:"1053—1110", title:"归来子", color:"#7a6b8c",
+  intro:"字无咎，号归来子，济州巨野人。苏门四学士之一。",
+  places:[
+    {n:"巨野",c:"山东·菏泽",lat:35.39,lng:116.09,y:"1053 年",note:"生于巨野，少年以文名。",poems:[
+      {t:"题泗州塔（节选）",l:["春风未老花先落，小雨初收水拍堤。"]}
+    ]},
+    {n:"汴京",c:"河南·开封",lat:34.80,lng:114.31,y:"约 1080 年",note:"入京应试，师从苏轼。",poems:[
+      {t:"洞仙歌·泗州中秋作（节选）",l:["青烟幂处，碧海飞金镜。"]}
+    ]}
+  ]
+},
+{
+  id:"zhanglei", name:"张耒", dynasty:"宋", years:"1054—1114", title:"宛丘先生", color:"#6b8c7a",
+  intro:"字文潜，号宛丘先生，楚州淮阴人。苏门四学士之一，诗风平易。",
+  places:[
+    {n:"淮阴",c:"江苏·淮安",lat:33.62,lng:119.02,y:"1054 年",note:"生于淮阴，少年力学。",poems:[
+      {t:"示长安君",l:["少年离别意非轻，老去相逢亦怆情。"]}
+    ]},
+    {n:"汴京",c:"河南·开封",lat:34.80,lng:114.31,y:"约 1080 年",note:"入京为官，师事苏轼。",poems:[
+      {t:"夜坐",l:["庭户无人秋月明，夜霜欲落气先清。"]}
+    ]}
+  ]
+}
+];
+
+POETS.push.apply(POETS, POETS_EXTRA);
+
+/* ---------------- 初始化地图 ---------------- */
+let map = null;
+function initMap(){
+  try{
+    map = new TMap.Map('map', {
+      zoom: 5,
+      center: new TMap.LatLng(34.5, 108.5)
+    });
+    const evs = ['move','zoom','idle','pan','bounds_changed','resize'];
+    evs.forEach(function(e){ try{ map.on(e, positionLabels); }catch(err){} });
+  }catch(err){
+    map = null;
+    document.getElementById('labels').innerHTML =
+      '<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;'+
+      'color:#6b6459;font-size:13px;line-height:1.9">当前环境未启用地图渲染<br>仍可在右侧浏览诗人行迹与诗词全文</div>';
+  }
+}
+window.addEventListener('resize', function(){ if(map){ try{map.resize();}catch(e){} positionLabels(); } });
+
+/* 经纬度 -> 容器像素坐标；优先官方投影，失败则用标准墨卡托兜底 */
+function projectLL(lat, lng){
+  try{
+    if(map && typeof map.projectToContainer === 'function'){
+      const p = map.projectToContainer(new TMap.LatLng(lat, lng));
+      if(p && isFinite(p.x) && isFinite(p.y)) return {x:p.x, y:p.y};
+    }
+  }catch(e){}
+  try{
+    const box = document.getElementById('map');
+    const zoom = map.getZoom();
+    const c = map.getCenter();
+    const S = 256 * Math.pow(2, zoom);
+    function xy(la, ln){
+      const sin = Math.sin(la * Math.PI / 180);
+      return { x:(ln + 180)/360*S,
+               y:(0.5 - Math.log((1+sin)/(1-sin))/(4*Math.PI))*S };
+    }
+    const a = xy(lat,lng), b = xy(c.lat,c.lng);
+    return { x: box.clientWidth/2 + (a.x-b.x), y: box.clientHeight/2 + (a.y-b.y) };
+  }catch(e){ return {x:-9999,y:-9999}; }
+}
+
+/* ---------------- 状态与渲染 ---------------- */
+let current = null, activeStop = -1;
+
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+function renderChips(){
+  // 快捷按钮只显示前 16 位常用诗人，其余用搜索框查找
+  document.getElementById('chips').innerHTML = POETS.slice(0,16).map(function(p){
+    return '<button class="chip'+(p.id===current.id?' on':'')+'" data-id="'+p.id+'">'+esc(p.name)+'</button>';
+  }).join('');
+  Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(b){
+    b.onclick = function(){ selectPoet(b.dataset.id); };
+  });
+}
+
+function renderProfile(){
+  const p = current;
+  document.getElementById('pTitle').textContent = p.title;
+  document.getElementById('pName').textContent = p.name;
+  document.getElementById('pMeta').textContent = p.dynasty+' · '+p.years+' · 足迹 '+p.places.length+' 处';
+  document.getElementById('pIntro').textContent = p.intro;
+  document.getElementById('listHead').textContent = '行迹与诗词 · 共 '+p.places.length+' 站';
+}
+
+function renderList(){
+  const box = document.getElementById('list');
+  box.innerHTML = current.places.map(function(pl,i){
+    const poems = pl.poems.map(function(po,j){
+      return '<button class="pl" data-i="'+i+'" data-j="'+j+'">《'+esc(po.t)+'》</button>';
+    }).join('');
+    return '<div class="stop'+(i===activeStop?' active':'')+'" data-i="'+i+'">'+
+      '<div class="row1"><span class="idx">'+(i+1)+'</span><span class="nm">'+esc(pl.n)+'</span>'+
+      '<span class="ct">'+esc(pl.c)+'</span><span class="yr">'+esc(pl.y)+'</span></div>'+
+      '<div class="note">'+esc(pl.note)+'</div>'+poems+'</div>';
+  }).join('');
+
+  Array.prototype.forEach.call(box.querySelectorAll('.stop'), function(el){
+    el.onclick = function(){ focusStop(parseInt(el.dataset.i,10)); };
+  });
+  Array.prototype.forEach.call(box.querySelectorAll('.pl'), function(b){
+    b.onclick = function(e){
+      e.stopPropagation();
+      showPoem(parseInt(b.dataset.i,10), parseInt(b.dataset.j,10));
+    };
+  });
+}
+
+/* 标签 DOM 只创建一次，地图移动时仅更新坐标，避免鼠标点击时节点被重建 */
+let labelItems = [];
+
+function buildLabelLayer(){
+  const layer = document.getElementById('labels');
+  layer.innerHTML = '';
+  labelItems = [];
+  current.places.forEach(function(pl,i){
+    const div = document.createElement('div');
+    div.className = 'lbl';
+    const head = document.createElement('div');
+    head.className = 'who';
+    head.textContent = (i+1) + ' · ' + pl.y;
+    const loc = document.createElement('div');
+    loc.className = 'loc';
+    loc.textContent = pl.n;
+    div.appendChild(head);
+    div.appendChild(loc);
+
+    pl.poems.slice(0,2).forEach(function(po,j){
+      const btn = document.createElement('button');
+      btn.className = 'pn';
+      btn.type = 'button';
+      btn.textContent = po.t;
+      let fired = false;
+      function fire(e){
+        if(fired) return;
+        fired = true;
+        setTimeout(function(){ fired = false; }, 400);
+        try{ e.preventDefault(); e.stopPropagation(); }catch(err){}
+        showPoem(i, j);
+      }
+      btn.addEventListener('pointerdown', fire);
+      btn.addEventListener('mousedown', fire);
+      btn.addEventListener('click', fire);
+      div.appendChild(btn);
+    });
+    if(pl.poems.length > 2){
+      const more = document.createElement('div');
+      more.className = 'more';
+      more.textContent = '另有 ' + (pl.poems.length-2) + ' 首 · 见右侧';
+      div.appendChild(more);
+    }
+    layer.appendChild(div);
+    labelItems.push({el:div, place:pl, idx:i});
+  });
+}
+
+function positionLabels(){
+  if(!current || !map) return;
+  const box = document.getElementById('map');
+  const W = box.clientWidth, H = box.clientHeight;
+  labelItems.forEach(function(item){
+    const pos = projectLL(item.place.lat, item.place.lng);
+    const shift = (item.idx%3===1 ? 26 : (item.idx%3===2 ? -26 : 0));
+    const visible = pos.x > -60 && pos.x < W+60 && pos.y > -40 && pos.y < H+60;
+    item.el.style.display = visible ? 'block' : 'none';
+    item.el.style.left = (pos.x + shift) + 'px';
+    item.el.style.top = pos.y + 'px';
+  });
+}
+
+function renderLabels(){
+  if(!current || !map) return;
+  if(labelItems.length === 0) buildLabelLayer();
+  else positionLabels();
+}
+
+function showPoem(i, j){
+  const pl = current.places[i], po = pl.poems[j];
+  document.getElementById('poemTitle').textContent = '《'+po.t+'》';
+  document.getElementById('poemBy').textContent = current.name+' · '+current.dynasty+' · 作于'+pl.n+'（'+pl.c+'）';
+  document.getElementById('poemBody').innerHTML = po.l.map(function(line){
+    return '<p>'+esc(line)+'</p>'; }).join('');
+  document.getElementById('poemCtx').innerHTML = '<b>此地因缘：</b>'+esc(pl.note);
+  document.getElementById('mask').style.display = 'flex';
+}
+
+document.getElementById('closeBtn').onclick = function(){ document.getElementById('mask').style.display='none'; };
+document.getElementById('mask').onclick = function(e){ if(e.target.id==='mask') this.style.display='none'; };
+document.addEventListener('keydown', function(e){ if(e.key==='Escape') document.getElementById('mask').style.display='none'; });
+
+/* ---------------- 选人与聚焦 ---------------- */
+function fitAll(){
+  if(!map) return;
+  const ps = current.places;
+  const lats = ps.map(function(p){return p.lat;}), lngs = ps.map(function(p){return p.lng;});
+  const sw = new TMap.LatLng(Math.min.apply(null,lats), Math.min.apply(null,lngs));
+  const ne = new TMap.LatLng(Math.max.apply(null,lats), Math.max.apply(null,lngs));
+  try{ map.fitBounds(new TMap.LatLngBounds(sw,ne), {padding:70}); }
+  catch(e){
+    map.setCenter(new TMap.LatLng((sw.lat+ne.lat)/2,(sw.lng+ne.lng)/2));
+    map.setZoom(5);
+  }
+  setTimeout(positionLabels, 260);
+}
+
+function focusStop(i){
+  activeStop = i;
+  const pl = current.places[i];
+  if(map){
+    try{ map.panTo(new TMap.LatLng(pl.lat,pl.lng)); }
+    catch(e){ try{ map.setCenter(new TMap.LatLng(pl.lat,pl.lng)); }catch(e2){} }
+  }
+  renderList();
+  setTimeout(positionLabels, 220);
+}
+
+function selectPoet(id){
+  const p = POETS.find(function(x){return x.id===id;});
+  if(!p) return;
+  current = p; activeStop = -1;
+  document.getElementById('q').value = '';
+  document.getElementById('suggest').style.display = 'none';
+  document.getElementById('mapCount').textContent = p.name+' 的足迹 · '+p.places.length+' 处';
+  renderChips(); renderProfile(); renderList();
+  if(map) buildLabelLayer();
+  fitAll();
+}
+
+/* 搜索联想 */
+const q = document.getElementById('q'), sug = document.getElementById('suggest');
+q.oninput = function(){
+  const v = q.value.trim();
+  if(!v){ sug.style.display='none'; return; }
+  const hit = POETS.filter(function(p){ return p.name.indexOf(v)>=0 || p.title.indexOf(v)>=0; });
+  if(!hit.length){
+    sug.innerHTML = '<div style="color:#8a8278;cursor:default">未找到「'+esc(v)+'」，当前收录 88 位名家</div>';
+    sug.style.display='block'; return;
+  }
+  sug.innerHTML = hit.slice(0,12).map(function(p){ return '<div data-id="'+p.id+'">'+esc(p.name)+
+    ' <span style="color:#999;font-size:12px">'+esc(p.dynasty)+' · '+esc(p.title)+'</span></div>'; }).join('') +
+    (hit.length>12 ? '<div style="color:#999;font-size:11px;cursor:default">还有 '+(hit.length-12)+' 位，继续输入缩小范围</div>' : '');
+  sug.style.display='block';
+  Array.prototype.forEach.call(sug.querySelectorAll('div'), function(d){
+    d.onclick = function(){ selectPoet(d.dataset.id); };
+  });
+};
+q.onkeydown = function(e){ if(e.key==='Enter'){
+  const first = sug.querySelector('div'); if(first) selectPoet(first.dataset.id);
+} };
+document.addEventListener('click', function(e){
+  if(!e.target.closest('.searchbox')) sug.style.display='none';
+});
+
+/* ---------------- 启动 ---------------- */
+initMap();
+selectPoet(POETS[0].id);
+</script>
+</body>
+</html>
